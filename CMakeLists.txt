@@ -1,0 +1,170 @@
+cmake_minimum_required(VERSION 3.15)
+project(THzSimulation VERSION 1.0.0 LANGUAGES CXX)
+
+# Set C++ standard
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Generate compile_commands.json for IDE support
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Build type
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+
+# Find ns-3
+# ns-3 typically installs to /usr/local or can be in a custom location
+# Users should set NS3_DIR if ns-3 is in a non-standard location
+find_path(NS3_INCLUDE_DIR
+    NAMES ns3/core-module.h
+    PATHS
+        /usr/local/include
+        /usr/include
+        ${NS3_DIR}/include
+        ${CMAKE_SOURCE_DIR}/../ns-3-dev/build/include
+        ${CMAKE_SOURCE_DIR}/../ns-allinone-3.*/ns-3.*/build/include
+    PATH_SUFFIXES ns3
+)
+
+find_library(NS3_CORE_LIBRARY
+    NAMES ns3-core ns3.*.core libns3-core libns3.*.core
+    PATHS
+        /usr/local/lib
+        /usr/lib
+        ${NS3_DIR}/lib
+        ${CMAKE_SOURCE_DIR}/../ns-3-dev/build/lib
+        ${CMAKE_SOURCE_DIR}/../ns-allinone-3.*/ns-3.*/build/lib
+)
+
+if(NS3_INCLUDE_DIR AND NS3_CORE_LIBRARY)
+    message(STATUS "Found ns-3 include directory: ${NS3_INCLUDE_DIR}")
+    message(STATUS "Found ns-3 core library: ${NS3_CORE_LIBRARY}")
+    
+    # Get the library directory
+    get_filename_component(NS3_LIBRARY_DIR ${NS3_CORE_LIBRARY} DIRECTORY)
+    
+    # Find all required ns-3 libraries
+    set(NS3_REQUIRED_MODULES core network internet applications mobility flow-monitor netanim)
+    foreach(module ${NS3_REQUIRED_MODULES})
+        find_library(NS3_${module}_LIBRARY
+            NAMES ns3-${module} ns3.*.${module} libns3-${module} libns3.*.${module}
+            PATHS ${NS3_LIBRARY_DIR}
+            NO_DEFAULT_PATH
+        )
+        if(NS3_${module}_LIBRARY)
+            list(APPEND NS3_LIBRARIES ${NS3_${module}_LIBRARY})
+            message(STATUS "Found ns-3 ${module} library: ${NS3_${module}_LIBRARY}")
+        else()
+            message(WARNING "ns-3 ${module} library not found")
+        endif()
+    endforeach()
+    
+    # Check for THz module in contrib directory
+    set(THZ_MODULE_FOUND FALSE)
+    if(EXISTS "${CMAKE_SOURCE_DIR}/ThZ_module/thz")
+        message(STATUS "Found THz module in ThZ_module/thz")
+        set(THZ_MODULE_FOUND TRUE)
+    else()
+        message(WARNING "THz module not found in ThZ_module/thz - simulation core will not compile")
+    endif()
+else()
+    message(FATAL_ERROR "ns-3 not found. Please install ns-3 or set NS3_DIR to the ns-3 installation directory.")
+endif()
+
+# Find dependencies
+# JSON parsing
+find_path(JSON_INCLUDE_DIR
+    NAMES nlohmann/json.hpp
+    PATHS /usr/include /usr/local/include
+)
+if(JSON_INCLUDE_DIR)
+    message(STATUS "Found nlohmann/json: ${JSON_INCLUDE_DIR}")
+else()
+    message(WARNING "nlohmann/json not found - configuration module will not compile")
+endif()
+
+# YAML parsing
+find_path(YAML_INCLUDE_DIR
+    NAMES yaml-cpp/yaml.h
+    PATHS /usr/include /usr/local/include
+)
+find_library(YAML_LIBRARY
+    NAMES yaml-cpp
+    PATHS /usr/lib /usr/local/lib
+)
+if(YAML_INCLUDE_DIR AND YAML_LIBRARY)
+    message(STATUS "Found yaml-cpp: ${YAML_INCLUDE_DIR}, ${YAML_LIBRARY}")
+else()
+    message(WARNING "yaml-cpp not found - YAML configuration support will not be available")
+endif()
+
+# Google Test
+find_package(GTest QUIET)
+if(GTest_FOUND)
+    message(STATUS "Found Google Test")
+    enable_testing()
+else()
+    message(WARNING "Google Test not found - tests will not be built")
+endif()
+
+# Include directories
+include_directories(
+    ${CMAKE_SOURCE_DIR}/include
+    ${NS3_INCLUDE_DIR}
+)
+
+if(JSON_INCLUDE_DIR)
+    include_directories(${JSON_INCLUDE_DIR})
+endif()
+
+if(YAML_INCLUDE_DIR)
+    include_directories(${YAML_INCLUDE_DIR})
+endif()
+
+# Source files
+# Create a library for the types module
+add_library(thz_types
+    src/types.cpp
+)
+
+target_include_directories(thz_types PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)
+
+# Tests (will be added when Google Test is available)
+if(GTest_FOUND)
+    add_subdirectory(tests)
+endif()
+
+# Documentation
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+    message(STATUS "Found Doxygen - documentation target available")
+    configure_file(${CMAKE_SOURCE_DIR}/docs/Doxyfile.in ${CMAKE_BINARY_DIR}/Doxyfile @ONLY)
+    add_custom_target(docs
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_BINARY_DIR}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating API documentation with Doxygen"
+        VERBATIM
+    )
+else()
+    message(STATUS "Doxygen not found - documentation target not available")
+endif()
+
+# Print summary
+message(STATUS "")
+message(STATUS "=== Configuration Summary ===")
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+message(STATUS "C++ standard: C++${CMAKE_CXX_STANDARD}")
+message(STATUS "ns-3 found: YES")
+message(STATUS "THz module found: ${THZ_MODULE_FOUND}")
+message(STATUS "nlohmann/json found: ${JSON_INCLUDE_DIR}")
+message(STATUS "yaml-cpp found: ${YAML_LIBRARY}")
+message(STATUS "Google Test found: ${GTest_FOUND}")
+message(STATUS "Doxygen found: ${DOXYGEN_FOUND}")
+message(STATUS "============================")
+message(STATUS "")

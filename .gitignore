@@ -1,0 +1,47 @@
+F:\Agent_Projects\6G_Network_Sim\6G_Network_Sim\.
+F:\Agent_Projects\6G_Network_Sim\6G_Network_Sim
+F:\Agent_Projects\6G_Network_Sim\source_code.md
+sim_results/.
+
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Documentation
+docs/html/
+docs/latex/
+docs/xml/
+
+# Test results
+Testing/
+*.log
+
+# Results and traces
+results/
+traces/
+*.txt
+!CMakeLists.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
