@@ -1,0 +1,11 @@
+{
+    "nodeCount": 20,
+    "packetSize": 256,
+    "interArrivalTime": 0.05,
+    "protocol": "ADAPT_1",
+    "modulation": "QAM_64",
+    "antennaType": "DIRECTIONAL",
+    "randomSeed": 42,
+    "simulationDuration": 5.0,
+    "configuration": 1
+}

@@ -1,0 +1,9 @@
+nodeCount: 10
+packetSize: 1024
+interArrivalTime: 0.2
+protocol: ADAPT_3
+modulation: QPSK
+antennaType: DIRECTIONAL
+randomSeed: 42
+simulationDuration: 20.0
+configuration: 20

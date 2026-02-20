@@ -2,35 +2,19 @@
 #define THZ_TYPES_H
 
 #include <string>
+#include <map>
 
 namespace thz {
 
-/**
- * @brief MAC Protocol types for THz communication
- * 
- * Defines the Medium Access Control protocols supported by the simulation:
- * - CSMA: 0-way handshake
- * - ADAPT_1: 1-way handshake
- * - CSMA_CA: 2-way handshake
- * - ADAPT_3: 3-way handshake
- */
+// MAC Protocol enumeration
 enum class MACProtocol {
-    CSMA,
-    ADAPT_1,
-    CSMA_CA,
-    ADAPT_3
+    CSMA,      // 0-way handshake
+    ADAPT_1,   // 1-way handshake
+    CSMA_CA,   // 2-way handshake
+    ADAPT_3    // 3-way handshake
 };
 
-/**
- * @brief Modulation schemes for signal transmission
- * 
- * Defines the signal modulation types supported:
- * - BPSK: Binary Phase Shift Keying
- * - QPSK: Quadrature Phase Shift Keying
- * - PSK_8: 8-Phase Shift Keying
- * - QAM_16: 16-Quadrature Amplitude Modulation
- * - QAM_64: 64-Quadrature Amplitude Modulation
- */
+// Modulation Scheme enumeration
 enum class ModulationScheme {
     BPSK,
     QPSK,
@@ -39,28 +23,13 @@ enum class ModulationScheme {
     QAM_64
 };
 
-/**
- * @brief Antenna types for THz communication
- * 
- * Defines the antenna configurations:
- * - DIRECTIONAL: Focused beam antenna
- * - OMNIDIRECTIONAL: All-direction antenna
- */
+// Antenna Type enumeration
 enum class AntennaType {
     DIRECTIONAL,
     OMNIDIRECTIONAL
 };
 
-/**
- * @brief Execution status for simulation runs
- * 
- * Tracks the state of simulation execution:
- * - PENDING: Simulation queued but not started
- * - RUNNING: Simulation currently executing
- * - COMPLETED: Simulation finished successfully
- * - FAILED: Simulation encountered an error
- * - CACHED: Results available from cache
- */
+// Execution Status enumeration
 enum class ExecutionStatus {
     PENDING,
     RUNNING,
@@ -69,64 +38,117 @@ enum class ExecutionStatus {
     CACHED
 };
 
-/**
- * @brief Convert MACProtocol enum to string representation
- * @param protocol The MAC protocol enum value
- * @return String representation of the protocol
- */
+// Trace Entry structure
+struct TraceEntry {
+    int clientId = 0;
+    int packetSize = 0;      // bytes
+    double packetDelay = 0.0;  // microseconds
+    bool success = false;
+    bool discard = false;
+    
+    // Default constructor
+    TraceEntry() = default;
+    
+    // Parameterized constructor
+    TraceEntry(int cid, int psize, double pdelay, bool succ, bool disc)
+        : clientId(cid), packetSize(psize), packetDelay(pdelay), 
+          success(succ), discard(disc) {}
+};
+
+// Latency Statistics structure
+struct LatencyStats {
+    double mean = 0.0;      // ms
+    double stdDev = 0.0;    // ms
+    double min = 0.0;       // ms
+    double max = 0.0;       // ms
+    double p50 = 0.0;       // ms (50th percentile)
+    double p95 = 0.0;       // ms (95th percentile)
+    double p99 = 0.0;       // ms (99th percentile)
+    
+    // Default constructor
+    LatencyStats() = default;
+    
+    // Parameterized constructor
+    LatencyStats(double m, double sd, double mn, double mx, double p_50, double p_95, double p_99)
+        : mean(m), stdDev(sd), min(mn), max(mx), p50(p_50), p95(p_95), p99(p_99) {}
+};
+
+// Jitter Statistics structure
+struct JitterStats {
+    double mean = 0.0;      // ms
+    double stdDev = 0.0;    // ms
+    
+    // Default constructor
+    JitterStats() = default;
+    
+    // Parameterized constructor
+    JitterStats(double m, double sd)
+        : mean(m), stdDev(sd) {}
+};
+
+// Node Metrics structure
+struct NodeMetrics {
+    int nodeId = 0;
+    double throughput = 0.0;
+    LatencyStats latency;
+    JitterStats jitter;
+    double pdr = 0.0;
+    
+    // Default constructor
+    NodeMetrics() = default;
+    
+    // Parameterized constructor
+    NodeMetrics(int nid, double tp, const LatencyStats& lat, const JitterStats& jit, double p)
+        : nodeId(nid), throughput(tp), latency(lat), jitter(jit), pdr(p) {}
+};
+
+// Metrics Result structure
+struct MetricsResult {
+    double throughput = 0.0;           // Mbps
+    double spectralEfficiency = 0.0;   // bits/s/Hz
+    LatencyStats latency;
+    JitterStats jitter;
+    double pdr = 0.0;                  // percentage
+    double qos = 0.0;                  // composite score
+    std::map<int, NodeMetrics> perNodeMetrics;
+    
+    // Default constructor
+    MetricsResult() = default;
+    
+    // Parameterized constructor
+    MetricsResult(double tp, double se, const LatencyStats& lat, const JitterStats& jit, 
+                  double p, double q, const std::map<int, NodeMetrics>& nodeMetrics)
+        : throughput(tp), spectralEfficiency(se), latency(lat), jitter(jit), 
+          pdr(p), qos(q), perNodeMetrics(nodeMetrics) {}
+};
+
+// Execution Result structure
+struct ExecutionResult {
+    ExecutionStatus status = ExecutionStatus::PENDING;
+    std::string traceFilePath;
+    std::string errorMessage;
+    double executionTime = 0.0;  // seconds
+    std::string configHash;
+    
+    // Default constructor
+    ExecutionResult() = default;
+    
+    // Parameterized constructor
+    ExecutionResult(ExecutionStatus st, const std::string& tracePath, const std::string& errMsg,
+                    double execTime, const std::string& hash)
+        : status(st), traceFilePath(tracePath), errorMessage(errMsg), 
+          executionTime(execTime), configHash(hash) {}
+};
+
+// Utility functions for enum conversions
 std::string toString(MACProtocol protocol);
-
-/**
- * @brief Convert string to MACProtocol enum
- * @param str String representation of the protocol
- * @return MACProtocol enum value
- * @throws std::invalid_argument if string is not a valid protocol
- */
-MACProtocol macProtocolFromString(const std::string& str);
-
-/**
- * @brief Convert ModulationScheme enum to string representation
- * @param scheme The modulation scheme enum value
- * @return String representation of the scheme
- */
-std::string toString(ModulationScheme scheme);
-
-/**
- * @brief Convert string to ModulationScheme enum
- * @param str String representation of the scheme
- * @return ModulationScheme enum value
- * @throws std::invalid_argument if string is not a valid scheme
- */
-ModulationScheme modulationSchemeFromString(const std::string& str);
-
-/**
- * @brief Convert AntennaType enum to string representation
- * @param type The antenna type enum value
- * @return String representation of the type
- */
-std::string toString(AntennaType type);
-
-/**
- * @brief Convert string to AntennaType enum
- * @param str String representation of the type
- * @return AntennaType enum value
- * @throws std::invalid_argument if string is not a valid type
- */
-AntennaType antennaTypeFromString(const std::string& str);
-
-/**
- * @brief Convert ExecutionStatus enum to string representation
- * @param status The execution status enum value
- * @return String representation of the status
- */
+std::string toString(ModulationScheme modulation);
+std::string toString(AntennaType antenna);
 std::string toString(ExecutionStatus status);
 
-/**
- * @brief Convert string to ExecutionStatus enum
- * @param str String representation of the status
- * @return ExecutionStatus enum value
- * @throws std::invalid_argument if string is not a valid status
- */
+MACProtocol macProtocolFromString(const std::string& str);
+ModulationScheme modulationSchemeFromString(const std::string& str);
+AntennaType antennaTypeFromString(const std::string& str);
 ExecutionStatus executionStatusFromString(const std::string& str);
 
 } // namespace thz

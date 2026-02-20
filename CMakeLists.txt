@@ -19,26 +19,56 @@ message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 # Find ns-3
 # ns-3 typically installs to /usr/local or can be in a custom location
 # Users should set NS3_DIR if ns-3 is in a non-standard location
+
+# First, try to find ns-3 in standard locations and parent directory
+set(NS3_SEARCH_PATHS
+    /usr/local/include
+    /usr/include
+    ${NS3_DIR}/include
+    ${CMAKE_SOURCE_DIR}/../ns-3-dev/build/include
+    ${CMAKE_SOURCE_DIR}/../ns-allinone-3.38/ns-3.38/build/include
+    ${CMAKE_SOURCE_DIR}/../ns-allinone-3.37/ns-3.37/build/include
+    ${CMAKE_SOURCE_DIR}/../ns-allinone-3.36/ns-3.36/build/include
+)
+
 find_path(NS3_INCLUDE_DIR
     NAMES ns3/core-module.h
-    PATHS
-        /usr/local/include
-        /usr/include
-        ${NS3_DIR}/include
-        ${CMAKE_SOURCE_DIR}/../ns-3-dev/build/include
-        ${CMAKE_SOURCE_DIR}/../ns-allinone-3.*/ns-3.*/build/include
+    PATHS ${NS3_SEARCH_PATHS}
     PATH_SUFFIXES ns3
+    NO_DEFAULT_PATH
+)
+
+# If not found, try default paths
+if(NOT NS3_INCLUDE_DIR)
+    find_path(NS3_INCLUDE_DIR
+        NAMES ns3/core-module.h
+        PATH_SUFFIXES ns3
+    )
+endif()
+
+set(NS3_LIB_SEARCH_PATHS
+    /usr/local/lib
+    /usr/lib
+    ${NS3_DIR}/lib
+    ${CMAKE_SOURCE_DIR}/../ns-3-dev/build/lib
+    ${CMAKE_SOURCE_DIR}/../ns-allinone-3.38/ns-3.38/build/lib
+    ${CMAKE_SOURCE_DIR}/../ns-allinone-3.37/ns-3.37/build/lib
+    ${CMAKE_SOURCE_DIR}/../ns-allinone-3.36/ns-3.36/build/lib
 )
 
 find_library(NS3_CORE_LIBRARY
-    NAMES ns3-core ns3.*.core libns3-core libns3.*.core
-    PATHS
-        /usr/local/lib
-        /usr/lib
-        ${NS3_DIR}/lib
-        ${CMAKE_SOURCE_DIR}/../ns-3-dev/build/lib
-        ${CMAKE_SOURCE_DIR}/../ns-allinone-3.*/ns-3.*/build/lib
+    NAMES ns3.38-core-default ns3.37-core-default ns3.36-core-default 
+          ns3-core libns3-core
+    PATHS ${NS3_LIB_SEARCH_PATHS}
+    NO_DEFAULT_PATH
 )
+
+# If not found, try default paths
+if(NOT NS3_CORE_LIBRARY)
+    find_library(NS3_CORE_LIBRARY
+        NAMES ns3.38-core-default ns3.37-core-default ns3-core libns3-core
+    )
+endif()
 
 if(NS3_INCLUDE_DIR AND NS3_CORE_LIBRARY)
     message(STATUS "Found ns-3 include directory: ${NS3_INCLUDE_DIR}")
@@ -51,7 +81,8 @@ if(NS3_INCLUDE_DIR AND NS3_CORE_LIBRARY)
     set(NS3_REQUIRED_MODULES core network internet applications mobility flow-monitor netanim)
     foreach(module ${NS3_REQUIRED_MODULES})
         find_library(NS3_${module}_LIBRARY
-            NAMES ns3-${module} ns3.*.${module} libns3-${module} libns3.*.${module}
+            NAMES ns3.38-${module}-default ns3.37-${module}-default ns3.36-${module}-default
+                  ns3-${module} libns3-${module}
             PATHS ${NS3_LIBRARY_DIR}
             NO_DEFAULT_PATH
         )
@@ -129,11 +160,78 @@ endif()
 # Create a library for the types module
 add_library(thz_types
     src/types.cpp
+    src/metrics.cpp
 )
 
 target_include_directories(thz_types PUBLIC
     ${CMAKE_SOURCE_DIR}/include
 )
+
+# Create a library for the util module (exceptions, logging, etc.)
+add_library(thz_util
+    src/util/exceptions.cpp
+    src/util/logger.cpp
+)
+
+target_include_directories(thz_util PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)
+
+# Create a library for the config module
+if(JSON_INCLUDE_DIR AND YAML_LIBRARY)
+    add_library(thz_config
+        src/config/simulation_config.cpp
+    )
+    
+    target_include_directories(thz_config PUBLIC
+        ${CMAKE_SOURCE_DIR}/include
+        ${JSON_INCLUDE_DIR}
+        ${YAML_INCLUDE_DIR}
+    )
+    
+    target_link_libraries(thz_config
+        thz_types
+        thz_util
+        ${YAML_LIBRARY}
+        crypto  # For SHA256 hashing
+    )
+    
+    message(STATUS "Configuration module will be built")
+    
+    # Optional: Build config demo executable
+    add_executable(config_demo src/config/config_demo.cpp)
+    target_link_libraries(config_demo thz_config thz_types thz_util ${YAML_LIBRARY} crypto)
+    message(STATUS "Configuration demo executable 'config_demo' created")
+else()
+    message(WARNING "Configuration module will not be built - missing dependencies")
+endif()
+
+# Create a library for the simulation module
+if(NS3_LIBRARIES AND THZ_MODULE_FOUND)
+    add_library(thz_sim
+        src/sim/network_builder.cpp
+        src/sim/node_configurator.cpp
+        src/sim/mobility_manager.cpp
+    )
+    
+    target_include_directories(thz_sim PUBLIC
+        ${CMAKE_SOURCE_DIR}/include
+        ${NS3_INCLUDE_DIR}
+        ${CMAKE_SOURCE_DIR}/ThZ_module/thz/model
+        ${CMAKE_SOURCE_DIR}/ThZ_module/thz/helper
+    )
+    
+    target_link_libraries(thz_sim
+        thz_config
+        thz_types
+        thz_util
+        ${NS3_LIBRARIES}
+    )
+    
+    message(STATUS "Simulation module will be built")
+else()
+    message(WARNING "Simulation module will not be built - missing ns-3 or THz module")
+endif()
 
 # Tests (will be added when Google Test is available)
 if(GTest_FOUND)

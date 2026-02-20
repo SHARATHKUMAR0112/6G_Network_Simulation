@@ -763,6 +763,53 @@ if(DOXYGEN_FOUND)
 endif()
 ```
 
+### README Requirements
+
+The README.md file must include:
+
+1. **Prerequisites**:
+   - Windows 10/11 with WSL2 enabled
+   - Ubuntu 20.04 or later installed in WSL2
+   - ns-3 installed in WSL Ubuntu environment
+   - C++17 compatible compiler (g++ 9+ or clang++ 10+)
+   - CMake 3.15+
+   - Required libraries: nlohmann-json, yaml-cpp, Google Test
+
+2. **Build Instructions** (WSL Ubuntu Terminal):
+   ```bash
+   # Open WSL Ubuntu terminal
+   cd /mnt/c/path/to/6g-thz-simulation
+   mkdir build && cd build
+   cmake ..
+   make -j$(nproc)
+   ```
+
+3. **Running Tests** (WSL Ubuntu Terminal):
+   ```bash
+   cd build
+   ctest
+   # Or run specific test
+   ./tests/unit/config_test
+   ```
+
+4. **Running Simulations** (WSL Ubuntu Terminal):
+   ```bash
+   # Single simulation
+   ./thz_sim --config ../configs/nanoscale.json
+   
+   # Batch execution
+   ./thz_sim --batch ../configs/
+   
+   # Analyze existing trace
+   ./thz_sim --analyze ../results/trace_abc123.txt
+   ```
+
+5. **Important Notes**:
+   - All builds and executions MUST be done in WSL Ubuntu terminal
+   - Do NOT use Windows PowerShell or CMD for building or running
+   - Configuration files can be edited in Windows but accessed via `/mnt/c/` paths
+   - Output files will be written to the specified output directory
+
 ### Key Implementation Notes
 
 1. **Configuration Parsing**: Use nlohmann/json for JSON and yaml-cpp for YAML
@@ -772,6 +819,36 @@ endif()
 5. **Const Correctness**: Mark all read-only methods as const
 6. **RAII**: Use RAII for resource management (files, ns-3 objects)
 7. **Namespace Organization**: All code in thz namespace with sub-namespaces
+
+### Build and Execution Environment
+
+**Platform**: Windows with WSL2 Ubuntu
+
+**IMPORTANT**: All CMake builds and simulation executions MUST be performed in the WSL Ubuntu terminal, not in Windows PowerShell or CMD.
+
+**Rationale**: 
+- ns-3 is designed for Linux environments
+- The THz module dependencies are Linux-specific
+- CMake configuration and build tools work more reliably in native Linux environment
+- Avoids path and library linking issues common in Windows builds
+
+**Build Instructions**:
+1. Open WSL Ubuntu terminal (not Windows terminal)
+2. Navigate to project directory: `cd /mnt/c/path/to/project`
+3. Create build directory: `mkdir build && cd build`
+4. Configure with CMake: `cmake ..`
+5. Build: `make -j$(nproc)`
+6. Run tests: `ctest` or `make test`
+
+**Execution Instructions**:
+1. All simulation executables must be run from WSL Ubuntu terminal
+2. Configuration files can be edited in Windows but must be accessed via `/mnt/c/` paths
+3. Output files (traces, metrics, logs) will be written to Linux filesystem or `/mnt/c/` paths
+
+**File Path Considerations**:
+- Windows paths: `C:\Users\...` → WSL paths: `/mnt/c/Users/...`
+- Use Linux-style paths in configuration files when running from WSL
+- The system should handle both path formats gracefully in configuration parsing
 
 ### Integration with Existing Code
 
@@ -836,8 +913,10 @@ File-based approach is simpler and maintains clear separation between C++ core a
 
 ## Migration Strategy
 
+**IMPORTANT**: All development, building, and testing must be performed in WSL Ubuntu terminal.
+
 ### Phase 1: Core Infrastructure
-1. Set up CMake build system
+1. Set up CMake build system (in WSL Ubuntu terminal)
 2. Create directory structure
 3. Implement Configuration Module
 4. Implement Logger and Exception classes
