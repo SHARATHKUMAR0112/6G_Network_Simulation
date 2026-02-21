@@ -212,6 +212,8 @@ if(NS3_LIBRARIES AND THZ_MODULE_FOUND)
         src/sim/network_builder.cpp
         src/sim/node_configurator.cpp
         src/sim/mobility_manager.cpp
+        src/sim/protocol_configurator.cpp
+        src/sim/application_manager.cpp
     )
     
     target_include_directories(thz_sim PUBLIC

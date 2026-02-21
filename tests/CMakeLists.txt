@@ -98,5 +98,19 @@ if(GTest_FOUND)
         add_test(NAME MobilityManagerTest COMMAND mobility_manager_test)
         
         message(STATUS "Test target 'mobility_manager_test' created")
+        
+        # ProtocolConfigurator verification test
+        add_executable(protocol_configurator_verification_test protocol_configurator_verification_test.cpp)
+        target_link_libraries(protocol_configurator_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        add_test(NAME ProtocolConfiguratorVerificationTest COMMAND protocol_configurator_verification_test)
+        
+        message(STATUS "Test target 'protocol_configurator_verification_test' created")
+        
+        # ApplicationManager verification test
+        add_executable(application_manager_verification_test application_manager_verification_test.cpp)
+        target_link_libraries(application_manager_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        add_test(NAME ApplicationManagerVerificationTest COMMAND application_manager_verification_test)
+        
+        message(STATUS "Test target 'application_manager_verification_test' created")
     endif()
 endif()

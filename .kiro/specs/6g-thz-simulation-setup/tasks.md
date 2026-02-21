@@ -157,27 +157,27 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Compare position distributions with same random seed
     - _Requirements: 3.9_
 
-- [-] 9. Simulation Core - ProtocolConfigurator
-  - [-] 9.1 Extract protocol configuration from Thz_Demo.cc
+- [x] 9. Simulation Core - ProtocolConfigurator
+  - [x] 9.1 Extract protocol configuration from Thz_Demo.cc
     - Create ProtocolConfigurator class
     - Implement configureADAPT() method for ADAPT-1 and ADAPT-3
     - Implement configureCSMA() method for CSMA and CSMA/CA
     - Handle all protocol-specific parameters (BO slots, RTS retry, turning speed)
     - _Requirements: 3.4, 3.8_
   
-  - [ ] 9.2 Verify ProtocolConfigurator produces same protocol behavior
+  - [x] 9.2 Verify ProtocolConfigurator produces same protocol behavior
     - Compare MAC parameters and handshake configuration
     - _Requirements: 3.9_
 
-- [ ] 10. Simulation Core - ApplicationManager
-  - [ ] 10.1 Extract application setup from Thz_Demo.cc
+- [x] 10. Simulation Core - ApplicationManager
+  - [x] 10.1 Extract application setup from Thz_Demo.cc
     - Create ApplicationManager class
     - Implement installServerApplications() method (UDP server)
     - Implement installClientApplications() method (UDP client with traffic generator)
     - Configure packet size and inter-arrival time from config
     - _Requirements: 3.5, 3.8_
   
-  - [ ] 10.2 Verify ApplicationManager produces same traffic patterns
+  - [x] 10.2 Verify ApplicationManager produces same traffic patterns
     - Compare packet generation with same random seed
     - _Requirements: 3.9_
 

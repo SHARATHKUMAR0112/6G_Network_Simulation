@@ -7,6 +7,7 @@
 #include "ns3/ipv4-interface.h"
 #include "ns3/ipv4-header.h"
 #include "ns3/packet.h"
+#include "thz-channel.h"
 #include <cmath>
 
 namespace thz {

@@ -5,8 +5,12 @@
 #include "ns3/node-container.h"
 #include "ns3/net-device-container.h"
 #include "ns3/ipv4-interface-container.h"
-#include "ns3/thz-channel.h"
 #include "ns3/ptr.h"
+
+// Forward declarations for THz module classes
+namespace ns3 {
+    class THzChannel;
+}
 
 namespace thz {
 namespace sim {
@@ -376,6 +380,55 @@ private:
      * @return Data rate in bps
      */
     double getDataRateForModulation(ModulationScheme modulation) const;
+};
+
+/**
+ * @brief ApplicationManager class for installing and configuring UDP applications
+ * 
+ * Extracts application setup logic from the monolithic Thz_Demo.cc into a
+ * modular, testable component. Handles UDP server and client application
+ * installation with traffic generator configuration.
+ */
+class ApplicationManager {
+public:
+    /**
+     * @brief Construct an ApplicationManager with the given configuration
+     * @param config Simulation configuration containing application parameters
+     */
+    explicit ApplicationManager(const config::SimulationConfig& config);
+    
+    /**
+     * @brief Install UDP server applications on server nodes
+     * 
+     * Installs THzUdpServer applications on server nodes listening on port 9.
+     * Server applications start at time 0.0s and stop at 10.0s.
+     * 
+     * @param servers Server node container
+     * @param interfaces IPv4 interface container for address lookup
+     */
+    void installServerApplications(ns3::NodeContainer& servers,
+                                   const ns3::Ipv4InterfaceContainer& interfaces);
+    
+    /**
+     * @brief Install UDP client applications on client nodes
+     * 
+     * Installs THzUdpClient applications on client nodes with traffic generator.
+     * Client applications:
+     * - Target server at interface address 0 (first server)
+     * - Use port 9
+     * - Generate packets with configured packet size
+     * - Use exponential inter-arrival time distribution with configured mean
+     * - Start at 15 microseconds
+     * - Stop at 10.0s
+     * 
+     * @param clients Client node container
+     * @param interfaces IPv4 interface container for server address lookup
+     */
+    void installClientApplications(ns3::NodeContainer& clients,
+                                   const ns3::Ipv4InterfaceContainer& interfaces);
+    
+private:
+    config::SimulationConfig config_;
 };
 
 } // namespace sim
