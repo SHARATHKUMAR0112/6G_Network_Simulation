@@ -181,8 +181,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Compare packet generation with same random seed
     - _Requirements: 3.9_
 
-- [ ] 11. Simulation Core - SimulationRunner
-  - [ ] 11.1 Implement SimulationRunner orchestration
+- [x] 11. Simulation Core - SimulationRunner
+  - [x] 11.1 Implement SimulationRunner orchestration
     - Create SimulationRunner class with constructor accepting SimulationConfig
     - Implement setup() method that initializes all components in correct dependency order (NetworkBuilder → NodeConfigurator → MobilityManager → ProtocolConfigurator → ApplicationManager)
     - Implement run() method that executes ns-3 simulation with Simulator::Run()
@@ -192,7 +192,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Ensure trace file has 5 space-delimited fields per line: client_id, packet_size, packet_delay, success, discard
     - _Requirements: 3.6, 3.7, 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7_
   
-  - [ ] 11.2 Implement NetAnim integration
+  - [x] 11.2 Implement NetAnim integration
     - Generate NetAnim XML file when animation enabled in configuration
     - Include node positions and identifiers in XML
     - Include packet transmission events with timestamps
@@ -200,7 +200,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Verify XML file is valid format
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5_
   
-  - [ ] 11.3 Verify SimulationRunner produces identical results to original Thz_Demo.cc
+  - [x] 11.3 Verify SimulationRunner produces identical results to original Thz_Demo.cc
     - Run same configuration with both implementations using identical random seed
     - Compare trace files line-by-line for exact match
     - Verify all packet events, delays, and success/discard flags match
@@ -217,13 +217,13 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run simulations with random configs, verify all trace files have exactly 5 space-delimited fields per line
     - Run minimum 100 iterations
     - **Validates: Requirements 17.1-17.7**
-
-- [ ] 12. Checkpoint - Verify simulation core refactoring
+ 
+- [x] 12. Checkpoint - Verify simulation core refactoring
   - Ensure all tests pass, ask the user if questions arise.
 
 
-- [ ] 13. Metrics Module - TraceParser
-  - [ ] 13.1 Implement TraceParser class
+- [x] 13. Metrics Module - TraceParser
+  - [x] 13.1 Implement TraceParser class
     - Implement parseTraceFile(filepath) method that returns vector<TraceEntry>
     - Read all lines and validate format (exactly 5 space-delimited fields)
     - Extract fields with correct types: client_id (int), packet_size (int), packet_delay (double), success (bool), discard (bool)
@@ -247,8 +247,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Test file with mixed valid and invalid lines
     - _Requirements: 18.5, 18.6_
 
-- [ ] 14. Metrics Module - MetricsCalculator
-  - [ ] 14.1 Implement throughput calculation
+- [-] 14. Metrics Module - MetricsCalculator
+  - [x] 14.1 Implement throughput calculation
     - Implement calculateThroughput(traceData, simulationDuration) method
     - Sum packet sizes only for packets with success=1
     - Divide total bytes by simulation duration: (sum_bytes * 8) / duration_seconds
@@ -256,7 +256,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Implement calculatePerNodeThroughput() that groups packets by client_id
     - Implement calculateAggregateThroughput() that sums across all nodes
     - _Requirements: 5.3, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6_
-  
+   
   - [ ]* 14.2 Write property test for throughput calculation
     - **Property 9: Throughput Calculation Correctness**
     - Generate random trace data, calculate throughput, verify formula: (sum_successful_bytes * 8) / duration_seconds in Mbps
@@ -269,7 +269,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 19.4, 20.6, 21.5, 22.5**
   
-  - [ ] 14.4 Implement latency analysis
+  - [x] 14.4 Implement latency analysis
     - Implement calculateLatencyStats(traceData) method returning LatencyStats struct
     - Extract packet_delay values only for packets with success=1
     - Calculate mean: sum(delays) / count(delays)
@@ -286,7 +286,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5**
   
-  - [ ] 14.6 Implement jitter calculation
+  - [x] 14.6 Implement jitter calculation
     - Implement calculateJitter(traceData) method returning JitterStats struct
     - Compute differences between consecutive packet delays: [|d2-d1|, |d3-d2|, ..., |dn-d(n-1)|]
     - Take absolute values of all differences
@@ -308,7 +308,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 21.3, 21.4**
   
-  - [ ] 14.9 Implement PDR calculation
+  - [x] 14.9 Implement PDR calculation
     - Implement calculatePDR(traceData) method returning double (percentage)
     - Count packets with success=1
     - Count total packets transmitted
@@ -324,7 +324,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 22.1, 22.2, 22.3, 22.4**
   
-  - [ ] 14.11 Implement QoS and spectral efficiency
+  - [x] 14.11 Implement QoS and spectral efficiency
     - Implement calculateQoS(metricsResult) method with weighted combination
     - Normalize throughput, latency, and PDR to [0, 1] range
     - Apply configurable weights (default: 0.4 throughput, 0.3 latency, 0.3 PDR)
@@ -339,7 +339,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 23.4**
   
-  - [ ] 14.13 Implement metrics validation
+  - [x] 14.13 Implement metrics validation
     - Implement validateMetrics(metricsResult) method
     - Check throughput >= 0 (throw if negative)
     - Check latency > 0 for non-empty data (throw if negative or zero)
@@ -354,8 +354,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 5.9**
 
-- [ ] 15. Metrics Module - MetricsExporter
-  - [ ] 15.1 Implement metrics export functionality
+- [x] 15. Metrics Module - MetricsExporter
+  - [x] 15.1 Implement metrics export functionality
     - Implement exportToJSON(metricsResult, filepath) method
     - Implement exportToCSV(metricsResult, filepath) method
     - Include metadata in exports: configuration hash, timestamp, software version
@@ -372,12 +372,12 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 28.1, 28.2, 28.5**
 
-- [ ] 16. Checkpoint - Verify metrics module
+- [x] 16. Checkpoint - Verify metrics module
   - Ensure all tests pass, ask the user if questions arise.
 
 
-- [ ] 17. Execution Module - SimulationExecutor
-  - [ ] 17.1 Implement SimulationExecutor class
+- [x] 17. Execution Module - SimulationExecutor
+  - [x] 17.1 Implement SimulationExecutor class
     - Accept SimulationConfig as input parameter
     - Create and configure SimulationRunner with config
     - Execute simulation with comprehensive error handling (try-catch for all exception types)
@@ -386,14 +386,14 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Handle SimulationError, IOError, and other exceptions gracefully
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 10.3, 10.4_
   
-  - [ ] 17.2 Implement progress monitoring
+  - [x] 17.2 Implement progress monitoring
     - Implement ProgressMonitor class with callback support
     - Report current simulation time and progress percentage
     - Update progress at regular intervals (e.g., every 10% completion)
     - Support custom progress callbacks for integration with UI or logging
     - _Requirements: 4.6, 27.1, 27.2, 27.5_
   
-  - [ ] 17.3 Implement reproducibility support
+  - [x] 17.3 Implement reproducibility support
     - Accept random seed parameter in SimulationConfig
     - Pass seed to ns-3 RNG initialization: RngSeedManager::SetSeed(seed)
     - Generate random seed if not provided: use std::random_device
@@ -402,14 +402,14 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Log all software versions: ns-3 version, THz module version, system version
     - _Requirements: 4.8, 26.1, 26.2, 26.3, 26.4, 26.5_
   
-  - [ ] 17.4 Implement trace file naming convention
+  - [x] 17.4 Implement trace file naming convention
     - Generate trace file names: trace_{config_hash}_{timestamp}.txt
     - Store trace files in configurable output directory
     - Return full path in ExecutionResult
     - _Requirements: 4.7_
 
-- [ ] 18. Execution Module - ResultCache
-  - [ ] 18.1 Implement ResultCache class
+- [x] 18. Execution Module - ResultCache
+  - [x] 18.1 Implement ResultCache class
     - Implement cache storage using std::map indexed by configuration hash (string key)
     - Implement checkCache(configHash) method returning optional<ExecutionResult>
     - Implement storeResult(configHash, result) method
@@ -425,8 +425,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 7.2, 7.3, 7.4**
 
-- [ ] 19. Execution Module - BatchExecutor
-  - [ ] 19.1 Implement BatchExecutor class
+- [x] 19. Execution Module - BatchExecutor
+  - [x] 19.1 Implement BatchExecutor class
     - Accept vector<SimulationConfig> as input
     - Implement sequential execution mode: run simulations one at a time
     - Implement parallel execution mode: use thread pool with configurable thread count
@@ -436,7 +436,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Generate summary report: total runs, successful, failed, total time
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8_
   
-  - [ ] 19.2 Implement progress monitoring for batch execution
+  - [x] 19.2 Implement progress monitoring for batch execution
     - Display queue position for each simulation: "Running 3/10"
     - Display estimated completion time based on average execution time
     - Report completion for each simulation with status and execution time
@@ -449,11 +449,11 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Run minimum 100 iterations
     - **Validates: Requirements 6.1, 6.2, 6.3**
 
-- [ ] 20. Checkpoint - Verify execution module
+- [x] 20. Checkpoint - Verify execution module
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 21. Command-Line Interface
-  - [ ] 21.1 Implement CLI argument parsing
+- [x] 21. Command-Line Interface
+  - [x] 21.1 Implement CLI argument parsing
     - Use CLI library (CLI11 or cxxopts) for argument parsing
     - Implement --help flag: display usage information and all available options
     - Implement --config <path> flag: load configuration from JSON/YAML file
@@ -465,7 +465,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Implement --verbose flag: enable verbose logging to console
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
   
-  - [ ] 21.2 Implement CLI commands
+  - [x] 21.2 Implement CLI commands
     - Implement run command: execute single simulation with provided config or inline parameters
     - Implement batch command: execute multiple simulations from config directory
     - Implement analyze command: calculate and export metrics from existing trace file
@@ -473,7 +473,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Integrate with SimulationExecutor, BatchExecutor, and MetricsCalculator
     - _Requirements: 8.2, 8.3, 8.4, 8.5_
   
-  - [ ] 21.3 Implement proper exit codes and error handling
+  - [x] 21.3 Implement proper exit codes and error handling
     - Return exit code 0 on successful execution
     - Return exit code 1 for configuration errors (invalid parameters, missing files)
     - Return exit code 2 for simulation errors (ns-3 failures, runtime errors)
@@ -492,8 +492,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Test exit codes for different error conditions
     - _Requirements: 8.1-8.8_
 
-- [ ] 22. Integration testing
-  - [ ]* 22.1 Write end-to-end integration test
+- [-] 22. Integration testing
+  - [x] 22.1 Write end-to-end integration test
     - Test complete workflow: load config → execute simulation → parse trace → calculate metrics → export results
     - Verify all output files are generated correctly (trace file, metrics JSON, metrics CSV)
     - Compare results with original Thz_Demo.cc using identical configuration and seed
@@ -502,7 +502,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Test with multiple configurations: nanoscale, macroscale, high-density templates
     - _Requirements: All requirements (comprehensive validation)_
   
-  - [ ]* 22.2 Write batch execution integration test
+  - [x] 22.2 Write batch execution integration test
     - Test batch execution with 5-10 different configurations
     - Verify parallel execution produces same results as sequential
     - Verify all simulations complete successfully or fail gracefully
@@ -510,7 +510,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Test thread pool limits concurrent execution to CPU cores
     - _Requirements: 6.1-6.8, 27.3, 27.4_
   
-  - [ ]* 22.3 Write cache integration test
+  - [x] 22.3 Write cache integration test
     - Test cache hit scenario: run simulation, cache result, run again, verify cached result used
     - Test cache miss scenario: query non-existent config hash
     - Test cache invalidation: store result, invalidate, verify cache miss on next query
@@ -518,8 +518,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Test cache verification: corrupt cached file, verify cache detects and invalidates
     - _Requirements: 7.1-7.6_
 
-- [ ] 23. Documentation
-  - [ ] 23.1 Create Doxygen documentation
+- [x] 23. Documentation
+  - [x] 23.1 Create Doxygen documentation
     - Add Doxygen comments to all public APIs (classes, methods, functions)
     - Document all parameters with @param tags
     - Document return values with @return tags
@@ -529,7 +529,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Verify generated documentation is complete and readable
     - _Requirements: 15.1, 15.2_
   
-  - [ ] 23.2 Create user guide
+  - [x] 23.2 Create user guide
     - Document build instructions for WSL Ubuntu environment (step-by-step)
     - Document all dependencies with installation commands
     - Document CLI usage with comprehensive examples for each command
@@ -539,7 +539,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Include troubleshooting section for common issues
     - _Requirements: 15.3, 15.4_
   
-  - [ ] 23.3 Create architecture documentation
+  - [x] 23.3 Create architecture documentation
     - Document module interactions with diagrams (use Mermaid or similar)
     - Document design decisions and rationale for each module
     - Document data flow: configuration → simulation → trace → metrics
@@ -548,7 +548,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Include sequence diagrams for key workflows
     - _Requirements: 15.5_
   
-  - [ ] 23.4 Create tutorial
+  - [x] 23.4 Create tutorial
     - Write step-by-step tutorial for running first simulation
     - Include example configurations with explanations
     - Document how to interpret results (metrics meaning and typical values)
@@ -558,8 +558,8 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Include expected output examples
     - _Requirements: 15.6_
 
-- [ ] 24. Optional: Python bindings and visualization
-  - [ ] 24.1 Implement Python bindings with pybind11
+- [x] 24. Optional: Python bindings and visualization
+  - [x] 24.1 Implement Python bindings with pybind11
     - Set up pybind11 in CMakeLists.txt with BUILD_PYTHON_BINDINGS option
     - Expose SimulationConfig class with all methods (fromJSON, fromYAML, validate, factory methods)
     - Expose SimulationExecutor class with execute method
@@ -569,7 +569,7 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
     - Write Python examples demonstrating usage
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.6_
   
-  - [ ] 24.2 Implement Python visualization module
+  - [x] 24.2 Implement Python visualization module
     - Create visualization.py module using matplotlib
     - Implement plot_latency_vs_nodes(metrics_file, output_file): line plot with error bars
     - Implement plot_throughput_vs_packet_size(metrics_file, output_file): line plot

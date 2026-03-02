@@ -24,6 +24,7 @@ SimulationConfig::SimulationConfig()
     , randomSeed_(0)
     , simulationDuration_(10.0)
     , configuration_(1)
+    , enableAnimation_(false)
 {
 }
 
@@ -71,6 +72,9 @@ SimulationConfig SimulationConfig::fromJSON(const std::string& filepath) {
     if (j.contains("configuration")) {
         config.configuration_ = j["configuration"].get<int>();
     }
+    if (j.contains("enableAnimation")) {
+        config.enableAnimation_ = j["enableAnimation"].get<bool>();
+    }
     
     return config;
 }
@@ -109,6 +113,9 @@ SimulationConfig SimulationConfig::fromYAML(const std::string& filepath) {
         }
         if (yaml["configuration"]) {
             config.configuration_ = yaml["configuration"].as<int>();
+        }
+        if (yaml["enableAnimation"]) {
+            config.enableAnimation_ = yaml["enableAnimation"].as<bool>();
         }
         
         return config;
@@ -179,6 +186,7 @@ std::string SimulationConfig::toJSON() const {
     j["randomSeed"] = randomSeed_;
     j["simulationDuration"] = simulationDuration_;
     j["configuration"] = configuration_;
+    j["enableAnimation"] = enableAnimation_;
     
     return j.dump(4); // Pretty print with 4-space indentation
 }
@@ -196,6 +204,7 @@ std::string SimulationConfig::toYAML() const {
     out << YAML::Key << "randomSeed" << YAML::Value << randomSeed_;
     out << YAML::Key << "simulationDuration" << YAML::Value << simulationDuration_;
     out << YAML::Key << "configuration" << YAML::Value << configuration_;
+    out << YAML::Key << "enableAnimation" << YAML::Value << enableAnimation_;
     out << YAML::EndMap;
     
     return out.c_str();

@@ -112,5 +112,113 @@ if(GTest_FOUND)
         add_test(NAME ApplicationManagerVerificationTest COMMAND application_manager_verification_test)
         
         message(STATUS "Test target 'application_manager_verification_test' created")
+        
+        # SimulationRunner verification test
+        add_executable(simulation_runner_verification_test simulation_runner_verification_test.cpp)
+        target_link_libraries(simulation_runner_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        add_test(NAME SimulationRunnerVerificationTest COMMAND simulation_runner_verification_test)
+        
+        message(STATUS "Test target 'simulation_runner_verification_test' created")
+    endif()
+    
+    # SimulationExecutor test (only if execution module is built)
+    if(TARGET thz_exec)
+        add_executable(simulation_executor_test simulation_executor_test.cpp)
+        target_link_libraries(simulation_executor_test thz_exec thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        add_test(NAME SimulationExecutorTest COMMAND simulation_executor_test)
+        
+        message(STATUS "Test target 'simulation_executor_test' created")
+        
+        # ResultCache test
+        add_executable(result_cache_test result_cache_test.cpp)
+        target_link_libraries(result_cache_test thz_exec thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        add_test(NAME ResultCacheTest COMMAND result_cache_test)
+        
+        message(STATUS "Test target 'result_cache_test' created")
+        
+        # BatchExecutor test
+        add_executable(batch_executor_test batch_executor_test.cpp)
+        target_link_libraries(batch_executor_test thz_exec thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        add_test(NAME BatchExecutorTest COMMAND batch_executor_test)
+        
+        message(STATUS "Test target 'batch_executor_test' created")
+    endif()
+    
+    # TraceParser test (only if metrics module is built)
+    if(TARGET thz_metrics)
+        add_executable(trace_parser_test trace_parser_test.cpp)
+        target_link_libraries(trace_parser_test thz_metrics thz_types thz_util GTest::GTest GTest::Main)
+        add_test(NAME TraceParserTest COMMAND trace_parser_test)
+        
+        message(STATUS "Test target 'trace_parser_test' created")
+        
+        # MetricsCalculator test
+        add_executable(metrics_calculator_test metrics_calculator_test.cpp)
+        target_link_libraries(metrics_calculator_test thz_metrics thz_types thz_util GTest::GTest GTest::Main)
+        add_test(NAME MetricsCalculatorTest COMMAND metrics_calculator_test)
+        
+        message(STATUS "Test target 'metrics_calculator_test' created")
+        
+        # MetricsExporter test
+        add_executable(metrics_exporter_test metrics_exporter_test.cpp)
+        target_link_libraries(metrics_exporter_test thz_metrics thz_types thz_util GTest::GTest GTest::Main)
+        add_test(NAME MetricsExporterTest COMMAND metrics_exporter_test)
+        
+        message(STATUS "Test target 'metrics_exporter_test' created")
+    endif()
+    
+    # CLI test (documentation test - doesn't require full build)
+    add_executable(cli_test cli_test.cpp)
+    target_link_libraries(cli_test GTest::GTest GTest::Main)
+    add_test(NAME CLITest COMMAND cli_test)
+    
+    message(STATUS "Test target 'cli_test' created")
+    
+    # Integration tests (require all modules)
+    if(TARGET thz_exec AND TARGET thz_metrics AND TARGET thz_sim)
+        add_executable(end_to_end_test integration/end_to_end_test.cpp)
+        target_link_libraries(end_to_end_test 
+            thz_exec 
+            thz_metrics 
+            thz_sim 
+            thz_config 
+            thz_types 
+            thz_util 
+            ${NS3_LIBRARIES} 
+            GTest::GTest 
+            GTest::Main)
+        add_test(NAME EndToEndTest COMMAND end_to_end_test)
+        
+        message(STATUS "Test target 'end_to_end_test' created")
+        
+        add_executable(batch_execution_test integration/batch_execution_test.cpp)
+        target_link_libraries(batch_execution_test 
+            thz_exec 
+            thz_metrics 
+            thz_sim 
+            thz_config 
+            thz_types 
+            thz_util 
+            ${NS3_LIBRARIES} 
+            GTest::GTest 
+            GTest::Main)
+        add_test(NAME BatchExecutionTest COMMAND batch_execution_test)
+        
+        message(STATUS "Test target 'batch_execution_test' created")
+        
+        add_executable(cache_test integration/cache_test.cpp)
+        target_link_libraries(cache_test 
+            thz_exec 
+            thz_metrics 
+            thz_sim 
+            thz_config 
+            thz_types 
+            thz_util 
+            ${NS3_LIBRARIES} 
+            GTest::GTest 
+            GTest::Main)
+        add_test(NAME CacheTest COMMAND cache_test)
+        
+        message(STATUS "Test target 'cache_test' created")
     endif()
 endif()

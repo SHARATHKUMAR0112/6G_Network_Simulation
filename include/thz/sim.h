@@ -431,6 +431,123 @@ private:
     config::SimulationConfig config_;
 };
 
+/**
+ * @brief SimulationRunner class for orchestrating complete simulation execution
+ * 
+ * Main orchestrator that coordinates all simulation components in the correct
+ * dependency order. Handles simulation setup, execution, trace file generation,
+ * and cleanup. This class integrates NetworkBuilder, NodeConfigurator,
+ * MobilityManager, ProtocolConfigurator, and ApplicationManager to execute
+ * a complete THz network simulation.
+ */
+class SimulationRunner {
+public:
+    /**
+     * @brief Construct a SimulationRunner with the given configuration
+     * @param config Simulation configuration containing all parameters
+     */
+    explicit SimulationRunner(const config::SimulationConfig& config);
+    
+    /**
+     * @brief Set up the simulation environment
+     * 
+     * Initializes all components in the correct dependency order:
+     * 1. NetworkBuilder - creates nodes, channel, installs internet stack
+     * 2. NodeConfigurator - configures PHY/MAC/antenna layers
+     * 3. MobilityManager - sets up node positions
+     * 4. ProtocolConfigurator - configures protocol-specific parameters
+     * 5. ApplicationManager - installs UDP applications
+     * 
+     * This method must be called before run().
+     * 
+     * @throws SimulationError if setup fails at any stage
+     */
+    void setup();
+    
+    /**
+     * @brief Run the ns-3 simulation
+     * 
+     * Executes the simulation using ns3::Simulator::Run().
+     * Generates trace file with naming convention: trace_{config_hash}_{timestamp}.txt
+     * 
+     * Trace file format (5 space-delimited fields per line):
+     * - client_id: Source node identifier
+     * - packet_size: Packet size in bytes
+     * - packet_delay: End-to-end delay in microseconds
+     * - success: 1 if delivered, 0 if failed
+     * - discard: 1 if discarded, 0 if not discarded
+     * 
+     * This method must be called after setup().
+     * 
+     * @throws SimulationError if simulation execution fails
+     */
+    void run();
+    
+    /**
+     * @brief Clean up simulation resources
+     * 
+     * Calls ns3::Simulator::Destroy() to clean up all simulation objects.
+     * This method should be called after run() completes.
+     */
+    void cleanup();
+    
+    /**
+     * @brief Get the path to the generated trace file
+     * @return Full path to the trace file
+     */
+    std::string getTraceFilePath() const { return traceFilePath_; }
+    
+    /**
+     * @brief Get the path to the generated NetAnim XML file
+     * @return Full path to the NetAnim XML file (empty if animation not enabled)
+     */
+    std::string getAnimationFilePath() const { return animationFilePath_; }
+    
+private:
+    config::SimulationConfig config_;
+    std::string traceFilePath_;
+    std::string animationFilePath_;
+    
+    // Component instances
+    std::unique_ptr<NetworkBuilder> networkBuilder_;
+    std::unique_ptr<NodeConfigurator> nodeConfigurator_;
+    std::unique_ptr<MobilityManager> mobilityManager_;
+    std::unique_ptr<ProtocolConfigurator> protocolConfigurator_;
+    std::unique_ptr<ApplicationManager> applicationManager_;
+    
+    /**
+     * @brief Generate trace file path with naming convention
+     * @return Trace file path: trace_{config_hash}_{timestamp}.txt
+     */
+    std::string generateTraceFilePath() const;
+    
+    /**
+     * @brief Generate animation file path with naming convention
+     * @return Animation file path: anim_{config_hash}_{timestamp}.xml
+     */
+    std::string generateAnimationFilePath() const;
+    
+    /**
+     * @brief Set up trace file generation callbacks
+     * 
+     * Configures ns-3 trace sinks to capture packet transmission events
+     * and write them to the trace file in the required format.
+     */
+    void setupTraceFile();
+    
+    /**
+     * @brief Set up NetAnim animation generation
+     * 
+     * Configures NetAnim to generate XML file with:
+     * - Node positions and identifiers
+     * - Packet transmission events with timestamps
+     * - Link information between nodes
+     * 
+     * Only called if animation is enabled in configuration.
+     */
+    void setupAnimation();
+};
+
 } // namespace sim
 } // namespace thz
 

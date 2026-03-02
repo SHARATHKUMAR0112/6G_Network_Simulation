@@ -82,6 +82,7 @@ public:
     int getRandomSeed() const { return randomSeed_; }
     double getSimulationDuration() const { return simulationDuration_; }
     int getConfiguration() const { return configuration_; }
+    bool getEnableAnimation() const { return enableAnimation_; }
     
     // Setters
     void setNodeCount(int count) { nodeCount_ = count; }
@@ -93,6 +94,7 @@ public:
     void setRandomSeed(int seed) { randomSeed_ = seed; }
     void setSimulationDuration(double duration) { simulationDuration_ = duration; }
     void setConfiguration(int config) { configuration_ = config; }
+    void setEnableAnimation(bool enable) { enableAnimation_ = enable; }
     
     // Serialization
     std::string toJSON() const;
@@ -111,6 +113,7 @@ private:
     int randomSeed_;
     double simulationDuration_;   // seconds
     int configuration_;           // 1, 20-29
+    bool enableAnimation_;        // Enable NetAnim XML generation
 };
 
 /**
