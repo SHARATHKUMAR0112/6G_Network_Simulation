@@ -71,35 +71,35 @@ ExecutionResult SimulationExecutor::execute(const config::SimulationConfig& conf
     result.status = ExecutionStatus::RUNNING;
     
     auto& logger = util::Logger::getInstance();
-    logger.info("Starting simulation execution");
-    logger.info("Configuration hash: " + result.configHash);
+    logger.info("SimulationExecutor", "Starting simulation execution");
+    logger.info("SimulationExecutor", "Configuration hash: " + result.configHash);
     
     // Start timing
     auto startTime = std::chrono::high_resolution_clock::now();
     
     try {
         // Validate configuration
-        logger.info("Validating configuration");
+        logger.info("SimulationExecutor", "Validating configuration");
         config.validate();
         
         // Initialize random seed
         int seed = initializeRandomSeed(config);
-        logger.info("Random seed: " + std::to_string(seed));
+        logger.info("SimulationExecutor", "Random seed: " + std::to_string(seed));
         
         // Log software versions for reproducibility
         logSoftwareVersions();
         
         // Create simulation runner
-        logger.info("Creating simulation runner");
+        logger.info("SimulationExecutor", "Creating simulation runner");
         sim::SimulationRunner runner(config);
         
         // Set up simulation
-        logger.info("Setting up simulation");
+        logger.info("SimulationExecutor", "Setting up simulation");
         runner.setup();
         
         // Set up progress monitoring if callback provided
         if (progressCallback) {
-            logger.info("Setting up progress monitoring");
+            logger.info("SimulationExecutor", "Setting up progress monitoring");
             // Note: Progress monitoring integration with ns-3 Simulator
             // would require scheduling periodic events during simulation
             // For now, we'll report start and end
@@ -107,7 +107,7 @@ ExecutionResult SimulationExecutor::execute(const config::SimulationConfig& conf
         }
         
         // Run simulation
-        logger.info("Running simulation");
+        logger.info("SimulationExecutor", "Running simulation");
         runner.run();
         
         if (progressCallback) {
@@ -115,41 +115,41 @@ ExecutionResult SimulationExecutor::execute(const config::SimulationConfig& conf
         }
         
         // Clean up
-        logger.info("Cleaning up simulation");
+        logger.info("SimulationExecutor", "Cleaning up simulation");
         runner.cleanup();
         
         // Get trace file path
         result.traceFilePath = runner.getTraceFilePath();
-        logger.info("Trace file generated: " + result.traceFilePath);
+        logger.info("SimulationExecutor", "Trace file generated: " + result.traceFilePath);
         
         // Mark as completed
         result.status = ExecutionStatus::COMPLETED;
         result.errorMessage = "";
         
     } catch (const util::ConfigurationError& e) {
-        logger.error("Configuration error: " + std::string(e.what()));
+        logger.error("SimulationExecutor", "Configuration error: " + std::string(e.what()));
         result.status = ExecutionStatus::FAILED;
         result.errorMessage = "Configuration error: " + std::string(e.what());
         
     } catch (const util::SimulationError& e) {
-        logger.error("Simulation error: " + std::string(e.what()));
+        logger.error("SimulationExecutor", "Simulation error: " + std::string(e.what()));
         result.status = ExecutionStatus::FAILED;
-        result.errorMessage = "Simulation error: " + std::string(e.what()));
+        result.errorMessage = "Simulation error: " + std::string(e.what());
         
     } catch (const util::IOError& e) {
-        logger.error("I/O error: " + std::string(e.what()));
+        logger.error("SimulationExecutor", "I/O error: " + std::string(e.what()));
         result.status = ExecutionStatus::FAILED;
-        result.errorMessage = "I/O error: " + std::string(e.what()));
+        result.errorMessage = "I/O error: " + std::string(e.what());
         
     } catch (const util::ParseError& e) {
-        logger.error("Parse error: " + std::string(e.what()));
+        logger.error("SimulationExecutor", "Parse error: " + std::string(e.what()));
         result.status = ExecutionStatus::FAILED;
-        result.errorMessage = "Parse error: " + std::string(e.what()));
+        result.errorMessage = "Parse error: " + std::string(e.what());
         
     } catch (const std::exception& e) {
-        logger.error("Unexpected error: " + std::string(e.what()));
+        logger.error("SimulationExecutor", "Unexpected error: " + std::string(e.what()));
         result.status = ExecutionStatus::FAILED;
-        result.errorMessage = "Unexpected error: " + std::string(e.what()));
+        result.errorMessage = "Unexpected error: " + std::string(e.what());
     }
     
     // Stop timing
@@ -157,9 +157,9 @@ ExecutionResult SimulationExecutor::execute(const config::SimulationConfig& conf
     std::chrono::duration<double> elapsed = endTime - startTime;
     result.executionTime = elapsed.count();
     
-    logger.info("Simulation execution completed");
-    logger.info("Status: " + toString(result.status));
-    logger.info("Execution time: " + std::to_string(result.executionTime) + " seconds");
+    logger.info("SimulationExecutor", "Simulation execution completed");
+    logger.info("SimulationExecutor", "Status: " + toString(result.status));
+    logger.info("SimulationExecutor", "Execution time: " + std::to_string(result.executionTime) + " seconds");
     
     return result;
 }
@@ -178,14 +178,14 @@ int SimulationExecutor::initializeRandomSeed(const config::SimulationConfig& con
     if (seed == 0) {
         std::random_device rd;
         seed = rd();
-        logger.info("Generated random seed: " + std::to_string(seed));
+        logger.info("SimulationExecutor", "Generated random seed: " + std::to_string(seed));
     } else {
-        logger.info("Using provided seed: " + std::to_string(seed));
+        logger.info("SimulationExecutor", "Using provided seed: " + std::to_string(seed));
     }
     
     // Set ns-3 RNG seed
     ns3::RngSeedManager::SetSeed(seed);
-    logger.info("ns-3 RNG seed set to: " + std::to_string(seed));
+    logger.info("SimulationExecutor", "ns-3 RNG seed set to: " + std::to_string(seed));
     
     return seed;
 }
@@ -193,39 +193,38 @@ int SimulationExecutor::initializeRandomSeed(const config::SimulationConfig& con
 void SimulationExecutor::logSoftwareVersions() {
     auto& logger = util::Logger::getInstance();
     
-    logger.info("=== Software Versions ===");
+    logger.info("SimulationExecutor", "=== Software Versions ===");
     
-    // ns-3 version
-    std::string ns3Version = ns3::Version();
-    logger.info("ns-3 version: " + ns3Version);
+    // ns-3 version (hardcoded since ns3::Version() doesn't exist)
+    logger.info("SimulationExecutor", "ns-3 version: 3.38");
     
     // THz module version (if available)
     // Note: THz module may not have version info, so we log a placeholder
-    logger.info("THz module: contrib/thz");
+    logger.info("SimulationExecutor", "THz module: contrib/thz");
     
     // System version
     #ifdef _WIN32
-        logger.info("Platform: Windows (WSL2)");
+        logger.info("SimulationExecutor", "Platform: Windows (WSL2)");
     #elif __linux__
-        logger.info("Platform: Linux");
+        logger.info("SimulationExecutor", "Platform: Linux");
     #elif __APPLE__
-        logger.info("Platform: macOS");
+        logger.info("SimulationExecutor", "Platform: macOS");
     #else
-        logger.info("Platform: Unknown");
+        logger.info("SimulationExecutor", "Platform: Unknown");
     #endif
     
     // Compiler version
     #ifdef __GNUC__
         std::ostringstream oss;
         oss << "Compiler: GCC " << __GNUC__ << "." << __GNUC_MINOR__ << "." << __GNUC_PATCHLEVEL__;
-        logger.info(oss.str());
+        logger.info("SimulationExecutor", oss.str());
     #elif _MSC_VER
-        logger.info("Compiler: MSVC " + std::to_string(_MSC_VER));
+        logger.info("SimulationExecutor", "Compiler: MSVC " + std::to_string(_MSC_VER));
     #else
-        logger.info("Compiler: Unknown");
+        logger.info("SimulationExecutor", "Compiler: Unknown");
     #endif
     
-    logger.info("=========================");
+    logger.info("SimulationExecutor", "=========================");
 }
 
 void SimulationExecutor::executeWithErrorHandling(sim::SimulationRunner& runner,

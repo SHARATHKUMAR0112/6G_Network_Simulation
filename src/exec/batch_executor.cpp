@@ -27,8 +27,8 @@ std::map<std::string, ExecutionResult> BatchExecutor::executeSequential(
     const std::vector<config::SimulationConfig>& configs) {
     
     auto& logger = util::Logger::getInstance();
-    logger.info("Starting sequential batch execution");
-    logger.info("Total simulations: " + std::to_string(configs.size()));
+    logger.info("BatchExecutor", "Starting sequential batch execution");
+    logger.info("BatchExecutor", "Total simulations: " + std::to_string(configs.size()));
     
     // Reset summary
     summary_ = BatchExecutionSummary();
@@ -44,9 +44,9 @@ std::map<std::string, ExecutionResult> BatchExecutor::executeSequential(
     if (useCache_) {
         cachePtr = std::make_unique<ResultCache>(cacheDirectory_);
         cache = cachePtr.get();
-        logger.info("Cache enabled with directory: " + cacheDirectory_);
+        logger.info("BatchExecutor", "Cache enabled with directory: " + cacheDirectory_);
     } else {
-        logger.info("Cache disabled");
+        logger.info("BatchExecutor", "Cache disabled");
     }
     
     // Results map
@@ -60,9 +60,9 @@ std::map<std::string, ExecutionResult> BatchExecutor::executeSequential(
         const auto& config = configs[i];
         std::string configHash = config.computeHash();
         
-        logger.info("=== Simulation " + std::to_string(i + 1) + "/" + 
+        logger.info("BatchExecutor", "=== Simulation " + std::to_string(i + 1) + "/" + 
                    std::to_string(configs.size()) + " ===");
-        logger.info("Config hash: " + configHash);
+        logger.info("BatchExecutor", "Config hash: " + configHash);
         
         // Execute simulation
         ExecutionResult result = executeSingle(config, executor, cache);
@@ -94,8 +94,8 @@ std::map<std::string, ExecutionResult> BatchExecutor::executeParallel(
     unsigned int maxThreads) {
     
     auto& logger = util::Logger::getInstance();
-    logger.info("Starting parallel batch execution");
-    logger.info("Total simulations: " + std::to_string(configs.size()));
+    logger.info("BatchExecutor", "Starting parallel batch execution");
+    logger.info("BatchExecutor", "Total simulations: " + std::to_string(configs.size()));
     
     // Determine thread count
     unsigned int threadCount = maxThreads;
@@ -109,8 +109,8 @@ std::map<std::string, ExecutionResult> BatchExecutor::executeParallel(
     // Limit to number of simulations
     threadCount = std::min(threadCount, static_cast<unsigned int>(configs.size()));
     
-    logger.info("Using " + std::to_string(threadCount) + " threads");
-    logger.info("Hardware concurrency: " + std::to_string(std::thread::hardware_concurrency()));
+    logger.info("BatchExecutor", "Using " + std::to_string(threadCount) + " threads");
+    logger.info("BatchExecutor", "Hardware concurrency: " + std::to_string(std::thread::hardware_concurrency()));
     
     // Reset summary
     summary_ = BatchExecutionSummary();
@@ -147,9 +147,9 @@ std::map<std::string, ExecutionResult> BatchExecutor::executeParallel(
             std::string configHash = config.computeHash();
             
             auto& logger = util::Logger::getInstance();
-            logger.info("Thread executing simulation " + std::to_string(i + 1) + "/" + 
+            logger.info("BatchExecutor", "Thread executing simulation " + std::to_string(i + 1) + "/" + 
                        std::to_string(configs.size()));
-            logger.info("Config hash: " + configHash);
+            logger.info("BatchExecutor", "Config hash: " + configHash);
             
             // Execute simulation
             ExecutionResult result = executeSingle(config, executor, cache);
@@ -226,7 +226,7 @@ ExecutionResult BatchExecutor::executeSingle(
         if (cache != nullptr) {
             auto cachedResult = cache->checkCache(configHash);
             if (cachedResult.has_value()) {
-                logger.info("Using cached result for config hash: " + configHash);
+                logger.info("BatchExecutor", "Using cached result for config hash: " + configHash);
                 executionStatus_[configHash] = ExecutionStatus::CACHED;
                 return cachedResult.value();
             }
@@ -246,7 +246,7 @@ ExecutionResult BatchExecutor::executeSingle(
         return result;
         
     } catch (const util::ConfigurationError& e) {
-        logger.error("Configuration error for config " + configHash + ": " + std::string(e.what()));
+        logger.error("BatchExecutor", "Configuration error for config " + configHash + ": " + std::string(e.what()));
         executionStatus_[configHash] = ExecutionStatus::FAILED;
         
         ExecutionResult result;
@@ -256,7 +256,7 @@ ExecutionResult BatchExecutor::executeSingle(
         return result;
         
     } catch (const util::SimulationError& e) {
-        logger.error("Simulation error for config " + configHash + ": " + std::string(e.what()));
+        logger.error("BatchExecutor", "Simulation error for config " + configHash + ": " + std::string(e.what()));
         executionStatus_[configHash] = ExecutionStatus::FAILED;
         
         ExecutionResult result;
@@ -266,7 +266,7 @@ ExecutionResult BatchExecutor::executeSingle(
         return result;
         
     } catch (const std::exception& e) {
-        logger.error("Unexpected error for config " + configHash + ": " + std::string(e.what()));
+        logger.error("BatchExecutor", "Unexpected error for config " + configHash + ": " + std::string(e.what()));
         executionStatus_[configHash] = ExecutionStatus::FAILED;
         
         ExecutionResult result;
@@ -297,13 +297,13 @@ void BatchExecutor::updateSummary(const ExecutionResult& result) {
 void BatchExecutor::logSummary() {
     auto& logger = util::Logger::getInstance();
     
-    logger.info("=== Batch Execution Summary ===");
-    logger.info("Total runs: " + std::to_string(summary_.totalRuns));
-    logger.info("Successful: " + std::to_string(summary_.successful));
-    logger.info("Failed: " + std::to_string(summary_.failed));
-    logger.info("Cached: " + std::to_string(summary_.cached));
-    logger.info("Total time: " + std::to_string(summary_.totalTime) + " seconds");
-    logger.info("Average time: " + std::to_string(summary_.averageTime) + " seconds per simulation");
+    logger.info("BatchExecutor", "=== Batch Execution Summary ===");
+    logger.info("BatchExecutor", "Total runs: " + std::to_string(summary_.totalRuns));
+    logger.info("BatchExecutor", "Successful: " + std::to_string(summary_.successful));
+    logger.info("BatchExecutor", "Failed: " + std::to_string(summary_.failed));
+    logger.info("BatchExecutor", "Cached: " + std::to_string(summary_.cached));
+    logger.info("BatchExecutor", "Total time: " + std::to_string(summary_.totalTime) + " seconds");
+    logger.info("BatchExecutor", "Average time: " + std::to_string(summary_.averageTime) + " seconds per simulation");
     
     // Calculate success rate
     double successRate = (summary_.totalRuns > 0) ? 
@@ -311,8 +311,8 @@ void BatchExecutor::logSummary() {
     
     std::ostringstream oss;
     oss << std::fixed << std::setprecision(1) << successRate;
-    logger.info("Success rate: " + oss.str() + "%");
-    logger.info("===============================");
+    logger.info("BatchExecutor", "Success rate: " + oss.str() + "%");
+    logger.info("BatchExecutor", "===============================");
 }
 
 void BatchExecutor::reportProgress(int currentIndex, int totalCount,
@@ -335,7 +335,7 @@ void BatchExecutor::reportProgress(int currentIndex, int totalCount,
         oss << " | Est. remaining: " << std::fixed << std::setprecision(1) << estimatedRemaining << "s";
     }
     
-    logger.info(oss.str());
+    logger.info("BatchExecutor", oss.str());
     
     // Call progress callback if set
     if (progressCallback_) {

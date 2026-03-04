@@ -7,13 +7,14 @@
 #include "ns3/ipv4-interface-container.h"
 #include "ns3/ptr.h"
 
-// Forward declarations for THz module classes
-namespace ns3 {
-    class THzChannel;
-}
+// Include THz module headers
+#include "ns3/thz-channel.h"
 
 namespace thz {
 namespace sim {
+
+// Forward declarations
+class AnimationManager;
 
 /**
  * @brief NetworkBuilder class for setting up THz network topology
@@ -78,9 +79,9 @@ public:
     void populateARPCache();
     
     // Getters for accessing created network components
-    ns3::NodeContainer getServerNodes() const { return serverNodes_; }
-    ns3::NodeContainer getClientNodes() const { return clientNodes_; }
-    ns3::NodeContainer getAllNodes() const { return allNodes_; }
+    ns3::NodeContainer& getServerNodes() { return serverNodes_; }
+    ns3::NodeContainer& getClientNodes() { return clientNodes_; }
+    ns3::NodeContainer& getAllNodes() { return allNodes_; }
     ns3::NetDeviceContainer getServerDevices() const { return serverDevices_; }
     ns3::NetDeviceContainer getClientDevices() const { return clientDevices_; }
     ns3::NetDeviceContainer getAllDevices() const { return allDevices_; }
@@ -503,10 +504,29 @@ public:
      */
     std::string getAnimationFilePath() const { return animationFilePath_; }
     
+    /**
+     * @brief Check if animation output was generated
+     * @return true if animation file was generated, false otherwise
+     */
+    bool hasAnimationOutput() const { return hasAnimationOutput_; }
+    
+    /**
+     * @brief Check if NetAnim viewer is installed on the system
+     * @return true if NetAnim is installed, false otherwise
+     */
+    static bool isNetAnimInstalled();
+    
+    /**
+     * @brief Get NetAnim installation instructions
+     * @return Installation command string
+     */
+    static std::string getNetAnimInstallInstructions();
+    
 private:
     config::SimulationConfig config_;
     std::string traceFilePath_;
     std::string animationFilePath_;
+    bool hasAnimationOutput_;
     
     // Component instances
     std::unique_ptr<NetworkBuilder> networkBuilder_;
@@ -514,6 +534,7 @@ private:
     std::unique_ptr<MobilityManager> mobilityManager_;
     std::unique_ptr<ProtocolConfigurator> protocolConfigurator_;
     std::unique_ptr<ApplicationManager> applicationManager_;
+    std::unique_ptr<AnimationManager> animationManager_;
     
     /**
      * @brief Generate trace file path with naming convention

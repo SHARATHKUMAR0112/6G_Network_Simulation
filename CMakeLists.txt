@@ -248,7 +248,7 @@ endif()
 
 # Create a library for the simulation module
 if(NS3_LIBRARIES AND THZ_MODULE_FOUND)
-    add_library(thz_sim
+    add_library(thz_simulation
         src/sim/network_builder.cpp
         src/sim/node_configurator.cpp
         src/sim/mobility_manager.cpp
@@ -257,12 +257,12 @@ if(NS3_LIBRARIES AND THZ_MODULE_FOUND)
         src/sim/simulation_runner.cpp
     )
     
-    target_include_directories(thz_sim PUBLIC
+    target_include_directories(thz_simulation PUBLIC
         ${CMAKE_SOURCE_DIR}/include
         ${NS3_INCLUDE_DIR}
     )
     
-    target_link_libraries(thz_sim
+    target_link_libraries(thz_simulation
         thz_config
         thz_types
         thz_util
@@ -383,7 +383,7 @@ if(NS3_LIBRARIES AND THZ_MODULE_FOUND AND JSON_INCLUDE_DIR AND YAML_LIBRARY)
         thz_config
         thz_types
         thz_util
-        thz_sim
+        thz_simulation
         thz_exec
         thz_metrics
         ${NS3_LIBRARIES}

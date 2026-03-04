@@ -603,3 +603,320 @@ This implementation plan refactors the existing monolithic 6G THz simulation sys
 - The refactoring preserves all existing functionality from Thz_Demo.cc
 - All existing THz module code in ThZ_module/thz/ remains unchanged
 - **CRITICAL**: All CMake builds, compilations, test runs, and simulation executions must be performed in WSL Ubuntu terminal for proper ns-3 compatibility
+
+
+- [x] 26. Implement AnimationManager class for NetAnim management
+  - [x] 26.1 Create AnimationManager class with initialization
+    - Create src/sim/animation_manager.h and animation_manager.cpp
+    - Implement constructor accepting SimulationConfig
+    - Implement initialize(outputPath) method to create AnimationInterface
+    - Implement isEnabled() method returning animation status
+    - Implement getOutputFilePath() method returning animation file path
+    - Implement finalize() method to close animation output
+    - _Requirements: 24.1, 24.8, 31.1_
+  
+  - [x] 26.2 Implement node configuration methods
+    - Implement configureNodes(servers, clients) method
+    - Implement setNodeDescription(nodeId, description) method
+    - Implement setNodeColor(nodeId, r, g, b) method
+    - Implement applyProtocolColors() private method to color-code nodes by protocol
+    - Implement applyNodeLabels() private method to add descriptive labels
+    - Color scheme: CSMA=blue, ADAPT-1=green, CSMA/CA=orange, ADAPT-3=purple
+    - Node labels include: protocol, modulation, packet size
+    - _Requirements: 24.2, 24.6, 31.1_
+  
+  - [x] 26.3 Implement packet metadata and update configuration
+    - Implement enablePacketMetadata() method
+    - Implement setUpdateInterval(interval) method
+    - Configure packet metadata to show success/failure status
+    - Color-code packets: green for success, red for failure
+    - _Requirements: 24.3, 24.5_
+  
+  - [x] 26.4 Implement NetAnim validation utilities
+    - Implement static isNetAnimInstalled() method checking for netanim command
+    - Implement static getInstallInstructions() method returning installation command
+    - Implement static launchViewer(animationFile) method to open NetAnim viewer
+    - Launch viewer in background using system() call
+    - Return true if launch successful, false otherwise
+    - _Requirements: 31.8, 31.9_
+  
+  - [ ]* 26.5 Write unit tests for AnimationManager
+    - Test initialization with valid configuration
+    - Test node configuration and color assignment
+    - Test output file path generation
+    - Test NetAnim installation detection
+    - Test viewer launch (mock system calls)
+    - _Requirements: 24.1-24.8, 31.1_
+
+- [x] 27. Enhance SimulationConfig for NetAnim support
+  - [x] 27.1 Add NetAnim configuration fields
+    - Add bool animationEnabled field (default: true)
+    - Add std::string animationOutputPath field
+    - Add double animationUpdateInterval field (default: 0.01 seconds)
+    - Update constructor to initialize animation fields with defaults
+    - _Requirements: 2.9, 24.10, 25.6, 31.1_
+  
+  - [x] 27.2 Update factory methods to enable animation
+    - Update createNanoscale() to set animationEnabled=true, outputPath="animations/nanoscale.xml", updateInterval=0.01
+    - Update createMacroscale() to set animationEnabled=true, outputPath="animations/macroscale.xml", updateInterval=0.05
+    - Update createHighDensity() to set animationEnabled=true, outputPath="animations/high_density.xml", updateInterval=0.02
+    - _Requirements: 25.1, 25.2, 25.3, 25.6, 25.7_
+  
+  - [x] 27.3 Update JSON/YAML serialization
+    - Add animation_enabled field to JSON serialization in toJSON()
+    - Add animation_output_path field to JSON serialization
+    - Add animation_update_interval field to JSON serialization
+    - Add corresponding fields to YAML serialization in toYAML()
+    - Update fromJSON() to parse animation fields with defaults
+    - Update fromYAML() to parse animation fields with defaults
+    - _Requirements: 2.2, 2.3, 2.9_
+  
+  - [x] 27.4 Add accessor methods
+    - Implement isAnimationEnabled() const method
+    - Implement getAnimationOutputPath() const method
+    - Implement getAnimationUpdateInterval() const method
+    - _Requirements: 2.9, 24.10_
+  
+  - [ ]* 27.5 Write property test for animation defaults
+    - **Property 25: Animation Enabled by Default**
+    - Generate configurations via factory methods, verify animationEnabled=true
+    - Run minimum 100 iterations
+    - **Validates: Requirements 2.9, 25.6, 31.1**
+
+- [x] 28. Integrate AnimationManager into SimulationRunner
+  - [x] 28.1 Add AnimationManager to SimulationRunner
+    - Add std::unique_ptr<AnimationManager> animationManager_ member
+    - Add std::string animationFilePath_ member
+    - Add bool hasAnimationOutput_ member
+    - Initialize AnimationManager in constructor if animation enabled
+    - _Requirements: 24.1, 31.1_
+  
+  - [x] 28.2 Configure animation during setup
+    - In setup() method, check if animation is enabled
+    - If enabled, call animationManager_->initialize(outputPath)
+    - Call animationManager_->configureNodes(servers, clients) after node creation
+    - Call animationManager_->enablePacketMetadata()
+    - Call animationManager_->setUpdateInterval(config.getAnimationUpdateInterval())
+    - Store animation file path in animationFilePath_
+    - _Requirements: 24.1, 24.2, 24.3, 24.6_
+  
+  - [x] 28.3 Finalize animation and update result
+    - In cleanup() method, call animationManager_->finalize() if enabled
+    - Implement getAnimationFilePath() const method returning animationFilePath_
+    - Implement hasAnimationOutput() const method returning hasAnimationOutput_
+    - _Requirements: 24.8_
+  
+  - [x] 28.4 Add NetAnim validation methods
+    - Implement static isNetAnimInstalled() method delegating to AnimationManager
+    - Implement static getNetAnimInstallInstructions() method delegating to AnimationManager
+    - _Requirements: 31.8, 31.9_
+  
+  - [ ]* 28.5 Write integration test for NetAnim generation
+    - Test simulation with animation enabled generates valid XML file
+    - Test simulation with animation disabled does not generate XML file
+    - Test animation file contains node positions and identifiers
+    - Test animation file contains packet transmission events
+    - Verify XML is well-formed using XML parser
+    - _Requirements: 24.1, 24.2, 24.3, 24.7_
+
+- [ ] 29. Update ExecutionResult for NetAnim output
+  - [ ] 29.1 Add animation fields to ExecutionResult
+    - Add std::string animationFilePath field
+    - Add bool hasAnimation field
+    - Update constructor to accept animation parameters
+    - _Requirements: 24.8, 31.5_
+  
+  - [ ] 29.2 Update SimulationExecutor to populate animation fields
+    - After simulation completes, retrieve animation file path from SimulationRunner
+    - Set result.animationFilePath = runner.getAnimationFilePath()
+    - Set result.hasAnimation = runner.hasAnimationOutput()
+    - _Requirements: 24.8, 31.5_
+
+- [ ] 30. Enhance CLI output to prioritize NetAnim
+  - [ ] 30.1 Implement displaySimulationResults function
+    - Create displaySimulationResults(ExecutionResult) function in main.cpp
+    - Display "Simulation Complete" header
+    - Display NetAnim output FIRST with prominent formatting
+    - Show "📊 VISUALIZATION OUTPUT:" section
+    - Display animation file path with "NetAnim File: <path>"
+    - Display "View with: netanim <path>" command
+    - _Requirements: 8.9, 8.10, 27.5, 31.2_
+  
+  - [ ] 30.2 Implement automatic NetAnim viewer launching
+    - Check if NetAnim is installed using AnimationManager::isNetAnimInstalled()
+    - If installed, display "Attempting to launch NetAnim viewer..."
+    - Call AnimationManager::launchViewer(animationFilePath)
+    - If successful, display "✓ NetAnim viewer launched"
+    - If not installed, display "⚠ NetAnim viewer not found"
+    - Display installation instructions using AnimationManager::getInstallInstructions()
+    - _Requirements: 31.2, 31.8, 31.9_
+  
+  - [ ] 30.3 Display other outputs after NetAnim
+    - Display "📁 Data Files:" section after NetAnim output
+    - Show trace file path
+    - Show execution time
+    - Show metrics file paths if generated
+    - _Requirements: 8.9, 27.5_
+  
+  - [ ] 30.4 Implement --demo command
+    - Add --demo flag to CLI argument parser
+    - Implement executeDemoCommand() function
+    - Create small, fast demo configuration: 5 nodes, 512 byte packets, 10 second duration
+    - Set protocol=ADAPT_1, modulation=QPSK
+    - Set animationEnabled=true, outputPath="demo_animation.xml"
+    - Execute simulation and display results
+    - Automatically attempt to launch NetAnim viewer
+    - _Requirements: 31.3_
+  
+  - [ ] 30.5 Implement --no-animation flag
+    - Add --no-animation flag to CLI argument parser
+    - When flag is present, set config.animationEnabled = false
+    - Override configuration file animation settings if flag is present
+    - _Requirements: 8.11, 31.10_
+  
+  - [ ]* 30.6 Write unit tests for CLI output
+    - Test displaySimulationResults with animation enabled
+    - Test displaySimulationResults with animation disabled
+    - Test --demo command execution
+    - Test --no-animation flag overrides configuration
+    - Test NetAnim installation detection and messaging
+    - _Requirements: 8.9, 8.10, 8.11, 31.2, 31.3_
+
+- [ ] 31. Enhance BatchExecutor for NetAnim summary
+  - [ ] 31.1 Add summary animation generation
+    - Implement generateSummaryAnimation(results) method in BatchExecutor
+    - Create summary NetAnim file combining key results from all simulations
+    - Name summary file: "batch_summary_{timestamp}.xml"
+    - Include representative nodes from each configuration
+    - _Requirements: 31.5_
+  
+  - [ ] 31.2 Display summary animation prominently
+    - After batch execution completes, check if summary was generated
+    - Display "📊 BATCH SUMMARY ANIMATION:" section
+    - Show summary animation file path
+    - Display "View with: netanim <path>" command
+    - Attempt to launch viewer if NetAnim is installed
+    - _Requirements: 31.5_
+  
+  - [ ] 31.3 Update batch execution output
+    - Display individual animation file paths for each simulation in batch
+    - Group animation files in output summary
+    - Provide command to view all animations sequentially
+    - _Requirements: 31.5_
+  
+  - [ ]* 31.4 Write integration test for batch NetAnim generation
+    - Test batch execution with 3-5 configurations
+    - Verify individual animation files are generated
+    - Verify summary animation file is generated
+    - Verify all animation files are valid XML
+    - _Requirements: 31.5_
+
+- [ ] 32. Update documentation for NetAnim showcase
+  - [ ] 32.1 Update README with NetAnim prominence
+    - Add "NetAnim Visualization" section at the top of README
+    - Include example NetAnim screenshot or animated GIF
+    - Explain NetAnim as primary output mechanism
+    - Add "Quick Start with Visualization" section showing --demo command
+    - Document NetAnim installation: sudo apt-get install netanim
+    - _Requirements: 15.3, 31.7_
+  
+  - [ ] 32.2 Create NetAnim visualization guide
+    - Create docs/netanim_guide.md document
+    - Explain node color coding by protocol
+    - Explain packet color coding by success/failure
+    - Document node descriptions and labels
+    - Explain timeline controls and replay features
+    - Include interpretation guidelines for common patterns
+    - Add troubleshooting section for NetAnim issues
+    - _Requirements: 15.7, 31.7_
+  
+  - [ ] 32.3 Update user guide with NetAnim examples
+    - Add NetAnim examples to all simulation scenarios in user guide
+    - Show expected NetAnim output for each configuration template
+    - Document --demo command usage
+    - Document --no-animation flag usage
+    - Include example commands with NetAnim output
+    - _Requirements: 15.4, 15.7_
+  
+  - [ ] 32.4 Add pre-generated NetAnim examples
+    - Generate example NetAnim files for nanoscale, macroscale, high-density templates
+    - Store in examples/animations/ directory
+    - Add README in examples/ explaining how to view examples
+    - Include screenshots of key visualization features
+    - _Requirements: 31.4_
+  
+  - [ ] 32.5 Update architecture documentation
+    - Add AnimationManager to architecture diagrams
+    - Document NetAnim integration flow
+    - Explain animation file generation lifecycle
+    - Document CLI output priority for NetAnim
+    - _Requirements: 15.5_
+
+- [ ] 33. Implement NetAnim validation and logging
+  - [ ] 33.1 Add NetAnim validation
+    - Implement validateAnimationFile(filepath) method in AnimationManager
+    - Check if file exists and is readable
+    - Verify file is well-formed XML using XML parser
+    - Verify file contains required NetAnim elements (topology, nodes, packets)
+    - Return validation result with descriptive error messages
+    - _Requirements: 24.7_
+  
+  - [ ] 33.2 Update logging for NetAnim operations
+    - Log NetAnim file generation at INFO level (not DEBUG)
+    - Log animation file path when generation completes
+    - Log NetAnim installation status at startup
+    - Log viewer launch attempts and results
+    - Log validation results for animation files
+    - _Requirements: 31.6_
+  
+  - [ ] 33.3 Add NetAnim error handling
+    - Catch exceptions during animation initialization
+    - Log errors but allow simulation to continue if animation fails
+    - Set hasAnimation=false if animation generation fails
+    - Display warning to user if animation fails but simulation succeeds
+    - _Requirements: 10.3, 10.4_
+  
+  - [ ]* 33.4 Write property test for NetAnim XML validity
+    - **Property 22: NetAnim XML Validity**
+    - Generate random configurations, run simulations, verify XML is well-formed
+    - Run minimum 100 iterations
+    - **Validates: Requirements 24.7**
+
+- [ ] 34. Final integration and validation
+  - [ ] 34.1 Test complete NetAnim workflow
+    - Run simulation with default configuration (animation enabled)
+    - Verify NetAnim file is generated
+    - Verify NetAnim file path is displayed first in output
+    - Verify viewer launch is attempted if NetAnim installed
+    - Verify --no-animation flag disables animation
+    - Verify --demo command works end-to-end
+    - _Requirements: 31.1, 31.2, 31.3_
+  
+  - [ ] 34.2 Test batch execution with NetAnim
+    - Run batch execution with multiple configurations
+    - Verify individual animation files are generated
+    - Verify summary animation is generated
+    - Verify all animation file paths are displayed
+    - _Requirements: 31.5_
+  
+  - [ ] 34.3 Validate NetAnim as primary showcase
+    - Verify NetAnim output is always displayed first
+    - Verify installation instructions are clear when NetAnim missing
+    - Verify automatic viewer launching works when available
+    - Verify documentation prominently features NetAnim
+    - Verify all configuration templates enable animation by default
+    - _Requirements: 31.1-31.10_
+  
+  - [ ] 34.4 Performance validation
+    - Verify animation generation does not significantly impact simulation performance
+    - Compare execution time with and without animation (should be < 5% difference)
+    - Verify animation files are reasonable size (< 10 MB for typical simulations)
+    - _Requirements: 24.1_
+
+- [ ] 35. Checkpoint - NetAnim integration complete
+  - Ensure all NetAnim-related tests pass
+  - Verify NetAnim is displayed as primary output in all scenarios
+  - Verify documentation is complete with NetAnim examples
+  - Verify --demo command provides immediate visualization
+  - Ask the user if questions arise or if any issues are found.
+

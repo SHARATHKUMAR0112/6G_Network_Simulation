@@ -1,11 +1,11 @@
 #include "thz/sim.h"
 #include "thz/exceptions.h"
-#include "thz-phy-macro-helper.h"
-#include "thz-mac-macro-ap-helper.h"
-#include "thz-mac-macro-client-helper.h"
-#include "thz-mac-macro-helper.h"
-#include "thz-directional-antenna-helper.h"
-#include "thz-helper.h"
+#include "ns3/thz-phy-macro-helper.h"
+#include "ns3/thz-mac-macro-ap-helper.h"
+#include "ns3/thz-mac-macro-client-helper.h"
+#include "ns3/thz-mac-macro-helper.h"
+#include "ns3/thz-directional-antenna-helper.h"
+#include "ns3/thz-helper.h"
 #include <cmath>
 
 namespace thz {

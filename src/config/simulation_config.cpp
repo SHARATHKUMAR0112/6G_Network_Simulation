@@ -25,6 +25,9 @@ SimulationConfig::SimulationConfig()
     , simulationDuration_(10.0)
     , configuration_(1)
     , enableAnimation_(false)
+    , animationEnabled_(true)  // NetAnim enabled by default
+    , animationOutputPath_("animation.xml")
+    , animationUpdateInterval_(0.01)  // 10ms update interval
 {
 }
 
@@ -76,6 +79,17 @@ SimulationConfig SimulationConfig::fromJSON(const std::string& filepath) {
         config.enableAnimation_ = j["enableAnimation"].get<bool>();
     }
     
+    // Parse NetAnim configuration fields with defaults
+    if (j.contains("animation_enabled")) {
+        config.animationEnabled_ = j["animation_enabled"].get<bool>();
+    }
+    if (j.contains("animation_output_path")) {
+        config.animationOutputPath_ = j["animation_output_path"].get<std::string>();
+    }
+    if (j.contains("animation_update_interval")) {
+        config.animationUpdateInterval_ = j["animation_update_interval"].get<double>();
+    }
+    
     return config;
 }
 
@@ -118,6 +132,17 @@ SimulationConfig SimulationConfig::fromYAML(const std::string& filepath) {
             config.enableAnimation_ = yaml["enableAnimation"].as<bool>();
         }
         
+        // Parse NetAnim configuration fields with defaults
+        if (yaml["animation_enabled"]) {
+            config.animationEnabled_ = yaml["animation_enabled"].as<bool>();
+        }
+        if (yaml["animation_output_path"]) {
+            config.animationOutputPath_ = yaml["animation_output_path"].as<std::string>();
+        }
+        if (yaml["animation_update_interval"]) {
+            config.animationUpdateInterval_ = yaml["animation_update_interval"].as<double>();
+        }
+        
         return config;
     } catch (const YAML::Exception& e) {
         throw util::IOError(filepath, std::string("YAML parse error: ") + e.what());
@@ -136,6 +161,12 @@ SimulationConfig SimulationConfig::createNanoscale() {
     config.randomSeed_ = 42;
     config.simulationDuration_ = 5.0;
     config.configuration_ = 1;
+    
+    // NetAnim configuration
+    config.animationEnabled_ = true;
+    config.animationOutputPath_ = "animations/nanoscale.xml";
+    config.animationUpdateInterval_ = 0.01;  // 10ms updates for fine-grained visualization
+    
     return config;
 }
 
@@ -151,6 +182,12 @@ SimulationConfig SimulationConfig::createMacroscale() {
     config.randomSeed_ = 42;
     config.simulationDuration_ = 20.0;
     config.configuration_ = 20;
+    
+    // NetAnim configuration
+    config.animationEnabled_ = true;
+    config.animationOutputPath_ = "animations/macroscale.xml";
+    config.animationUpdateInterval_ = 0.05;  // 50ms updates for larger scale
+    
     return config;
 }
 
@@ -166,6 +203,12 @@ SimulationConfig SimulationConfig::createHighDensity() {
     config.randomSeed_ = 42;
     config.simulationDuration_ = 15.0;
     config.configuration_ = 25;
+    
+    // NetAnim configuration
+    config.animationEnabled_ = true;
+    config.animationOutputPath_ = "animations/high_density.xml";
+    config.animationUpdateInterval_ = 0.02;  // 20ms updates for moderate scale
+    
     return config;
 }
 
@@ -188,6 +231,11 @@ std::string SimulationConfig::toJSON() const {
     j["configuration"] = configuration_;
     j["enableAnimation"] = enableAnimation_;
     
+    // NetAnim configuration fields
+    j["animation_enabled"] = animationEnabled_;
+    j["animation_output_path"] = animationOutputPath_;
+    j["animation_update_interval"] = animationUpdateInterval_;
+    
     return j.dump(4); // Pretty print with 4-space indentation
 }
 
@@ -205,6 +253,12 @@ std::string SimulationConfig::toYAML() const {
     out << YAML::Key << "simulationDuration" << YAML::Value << simulationDuration_;
     out << YAML::Key << "configuration" << YAML::Value << configuration_;
     out << YAML::Key << "enableAnimation" << YAML::Value << enableAnimation_;
+    
+    // NetAnim configuration fields
+    out << YAML::Key << "animation_enabled" << YAML::Value << animationEnabled_;
+    out << YAML::Key << "animation_output_path" << YAML::Value << animationOutputPath_;
+    out << YAML::Key << "animation_update_interval" << YAML::Value << animationUpdateInterval_;
+    
     out << YAML::EndMap;
     
     return out.c_str();

@@ -172,7 +172,7 @@ int runSimulation(const std::vector<std::string>& args) {
         auto& logger = thz::util::Logger::getInstance();
         logger.setConsoleOutput(verbose);
         
-        logger.info("Starting simulation execution");
+        logger.info("CLI", "Starting simulation execution");
         
         // Check if config file is provided
         std::string configPath = getArgValue(args, "--config");
@@ -181,7 +181,7 @@ int runSimulation(const std::vector<std::string>& args) {
         
         if (!configPath.empty()) {
             // Load from file
-            logger.info("Loading configuration from: " + configPath);
+            logger.info("CLI", "Loading configuration from: " + configPath);
             
             if (configPath.ends_with(".json")) {
                 config = thz::config::SimulationConfig::fromJSON(configPath);
@@ -193,7 +193,7 @@ int runSimulation(const std::vector<std::string>& args) {
             }
         } else {
             // Create default config and override with inline parameters
-            logger.info("Creating configuration from inline parameters");
+            logger.info("CLI", "Creating configuration from inline parameters");
             config = thz::config::SimulationConfig::createNanoscale();
         }
         
@@ -268,7 +268,7 @@ int runSimulation(const std::vector<std::string>& args) {
         
         // Validate configuration
         config.validate();
-        logger.info("Configuration validated successfully");
+        logger.info("CLI", "Configuration validated successfully");
         
         // Set up executor
         thz::exec::SimulationExecutor executor;
@@ -277,19 +277,19 @@ int runSimulation(const std::vector<std::string>& args) {
         executor.setOutputDirectory(outputDir);
         
         // Execute simulation
-        logger.info("Executing simulation...");
+        logger.info("CLI", "Executing simulation...");
         thz::ExecutionResult result = executor.execute(config);
         
         // Report results
         if (result.status == thz::ExecutionStatus::COMPLETED) {
-            logger.info("Simulation completed successfully");
+            logger.info("CLI", "Simulation completed successfully");
             std::cout << "\nSimulation completed successfully!\n";
             std::cout << "Trace file: " << result.traceFilePath << "\n";
             std::cout << "Execution time: " << result.executionTime << " seconds\n";
             std::cout << "Config hash: " << result.configHash << "\n";
             return EXIT_SUCCESS_CODE;
         } else {
-            logger.error("Simulation failed: " + result.errorMessage);
+            logger.error("CLI", "Simulation failed: " + result.errorMessage);
             std::cerr << "\nSimulation failed: " << result.errorMessage << "\n";
             return EXIT_SIMULATION_ERROR;
         }
@@ -316,7 +316,7 @@ int runBatch(const std::vector<std::string>& args) {
         auto& logger = thz::util::Logger::getInstance();
         logger.setConsoleOutput(verbose);
         
-        logger.info("Starting batch execution");
+        logger.info("CLI", "Starting batch execution");
         
         // Get batch directory
         std::string batchDir = getArgValue(args, "--batch");
@@ -332,7 +332,7 @@ int runBatch(const std::vector<std::string>& args) {
         
         // Load all configuration files from directory
         std::vector<thz::config::SimulationConfig> configs;
-        logger.info("Loading configuration files from: " + batchDir);
+        logger.info("CLI", "Loading configuration files from: " + batchDir);
         
         for (const auto& entry : fs::directory_iterator(batchDir)) {
             if (entry.is_regular_file()) {
@@ -341,13 +341,13 @@ int runBatch(const std::vector<std::string>& args) {
                 try {
                     if (path.ends_with(".json")) {
                         configs.push_back(thz::config::SimulationConfig::fromJSON(path));
-                        logger.info("Loaded: " + path);
+                        logger.info("CLI", "Loaded: " + path);
                     } else if (path.ends_with(".yaml") || path.ends_with(".yml")) {
                         configs.push_back(thz::config::SimulationConfig::fromYAML(path));
-                        logger.info("Loaded: " + path);
+                        logger.info("CLI", "Loaded: " + path);
                     }
                 } catch (const std::exception& e) {
-                    logger.warning("Failed to load " + path + ": " + e.what());
+                    logger.warning("CLI", "Failed to load " + path + ": " + e.what());
                 }
             }
         }
@@ -357,7 +357,7 @@ int runBatch(const std::vector<std::string>& args) {
             return EXIT_CONFIG_ERROR;
         }
         
-        logger.info("Loaded " + std::to_string(configs.size()) + " configurations");
+        logger.info("CLI", "Loaded " + std::to_string(configs.size()) + " configurations");
         
         // Set up batch executor
         thz::exec::BatchExecutor batchExecutor;
@@ -386,10 +386,10 @@ int runBatch(const std::vector<std::string>& args) {
         
         std::map<std::string, thz::ExecutionResult> results;
         if (parallelThreads > 0 || hasFlag(args, "--parallel")) {
-            logger.info("Executing batch in parallel mode");
+            logger.info("CLI", "Executing batch in parallel mode");
             results = batchExecutor.executeParallel(configs, parallelThreads);
         } else {
-            logger.info("Executing batch in sequential mode");
+            logger.info("CLI", "Executing batch in sequential mode");
             results = batchExecutor.executeSequential(configs);
         }
         
@@ -425,7 +425,7 @@ int analyzeTrace(const std::vector<std::string>& args) {
         auto& logger = thz::util::Logger::getInstance();
         logger.setConsoleOutput(verbose);
         
-        logger.info("Starting trace analysis");
+        logger.info("CLI", "Starting trace analysis");
         
         // Get trace file path
         std::string traceFile = getArgValue(args, "--analyze");
@@ -439,13 +439,13 @@ int analyzeTrace(const std::vector<std::string>& args) {
             return EXIT_IO_ERROR;
         }
         
-        logger.info("Analyzing trace file: " + traceFile);
+        logger.info("CLI", "Analyzing trace file: " + traceFile);
         
         // Parse trace file
         thz::metrics::TraceParser parser;
         std::vector<thz::TraceEntry> traceData = parser.parseTraceFile(traceFile);
         
-        logger.info("Parsed " + std::to_string(traceData.size()) + " trace entries");
+        logger.info("CLI", "Parsed " + std::to_string(traceData.size()) + " trace entries");
         
         // Calculate metrics
         thz::metrics::MetricsCalculator calculator;
@@ -470,7 +470,7 @@ int analyzeTrace(const std::vector<std::string>& args) {
         // Validate metrics
         calculator.validateMetrics(metrics);
         
-        logger.info("Metrics calculated successfully");
+        logger.info("CLI", "Metrics calculated successfully");
         
         // Export metrics
         std::string outputDir = getArgValue(args, "--output", "./results");
@@ -486,14 +486,14 @@ int analyzeTrace(const std::vector<std::string>& args) {
         if (format == "json" || format == "both") {
             std::string jsonPath = outputDir + "/" + baseName + "_metrics.json";
             exporter.exportToJSON(metrics, jsonPath);
-            logger.info("Exported metrics to JSON: " + jsonPath);
+            logger.info("CLI", "Exported metrics to JSON: " + jsonPath);
             std::cout << "Metrics exported to: " << jsonPath << "\n";
         }
         
         if (format == "csv" || format == "both") {
             std::string csvPath = outputDir + "/" + baseName + "_metrics.csv";
             exporter.exportToCSV(metrics, csvPath);
-            logger.info("Exported metrics to CSV: " + csvPath);
+            logger.info("CLI", "Exported metrics to CSV: " + csvPath);
             std::cout << "Metrics exported to: " << csvPath << "\n";
         }
         

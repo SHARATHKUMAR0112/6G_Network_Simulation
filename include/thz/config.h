@@ -84,6 +84,11 @@ public:
     int getConfiguration() const { return configuration_; }
     bool getEnableAnimation() const { return enableAnimation_; }
     
+    // NetAnim configuration getters
+    bool isAnimationEnabled() const { return animationEnabled_; }
+    std::string getAnimationOutputPath() const { return animationOutputPath_; }
+    double getAnimationUpdateInterval() const { return animationUpdateInterval_; }
+    
     // Setters
     void setNodeCount(int count) { nodeCount_ = count; }
     void setPacketSize(int size) { packetSize_ = size; }
@@ -95,6 +100,11 @@ public:
     void setSimulationDuration(double duration) { simulationDuration_ = duration; }
     void setConfiguration(int config) { configuration_ = config; }
     void setEnableAnimation(bool enable) { enableAnimation_ = enable; }
+    
+    // NetAnim configuration setters
+    void setAnimationEnabled(bool enabled) { animationEnabled_ = enabled; }
+    void setAnimationOutputPath(const std::string& path) { animationOutputPath_ = path; }
+    void setAnimationUpdateInterval(double interval) { animationUpdateInterval_ = interval; }
     
     // Serialization
     std::string toJSON() const;
@@ -114,6 +124,11 @@ private:
     double simulationDuration_;   // seconds
     int configuration_;           // 1, 20-29
     bool enableAnimation_;        // Enable NetAnim XML generation
+    
+    // NetAnim configuration fields
+    bool animationEnabled_;       // Enable NetAnim animation (default: true)
+    std::string animationOutputPath_;  // Path to NetAnim XML output file
+    double animationUpdateInterval_;   // Animation update interval in seconds (default: 0.01)
 };
 
 /**

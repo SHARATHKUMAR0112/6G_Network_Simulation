@@ -1,15 +1,16 @@
 #include "thz/sim.h"
 #include "thz/exceptions.h"
 #include "thz/logger.h"
+#include "animation_manager.h"
 #include "ns3/simulator.h"
 #include "ns3/core-module.h"
 #include "ns3/netanim-module.h"
-#include "thz-helper.h"
-#include "thz-phy-macro-helper.h"
-#include "thz-mac-macro-ap-helper.h"
-#include "thz-mac-macro-client-helper.h"
-#include "thz-mac-macro-helper.h"
-#include "thz-directional-antenna-helper.h"
+#include "ns3/thz-helper.h"
+#include "ns3/thz-phy-macro-helper.h"
+#include "ns3/thz-mac-macro-ap-helper.h"
+#include "ns3/thz-mac-macro-client-helper.h"
+#include "ns3/thz-mac-macro-helper.h"
+#include "ns3/thz-directional-antenna-helper.h"
 #include <chrono>
 #include <iomanip>
 #include <sstream>
@@ -54,7 +55,13 @@ static void PacketTraceCallback(int clientId, int packetSize, double packetDelay
 }
 
 SimulationRunner::SimulationRunner(const config::SimulationConfig& config)
-    : config_(config) {
+    : config_(config), hasAnimationOutput_(false) {
+    // Initialize AnimationManager if animation is enabled
+    if (config_.getEnableAnimation()) {
+        animationManager_ = std::make_unique<AnimationManager>(config_);
+        util::Logger::getInstance().info("SimulationRunner", 
+                                        "AnimationManager initialized");
+    }
 }
 
 std::string SimulationRunner::generateTraceFilePath() const {
@@ -102,18 +109,18 @@ std::string SimulationRunner::generateAnimationFilePath() const {
 }
 
 void SimulationRunner::setup() {
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Starting simulation setup");
     
     // Set random seed for reproducibility
     ns3::RngSeedManager::SetSeed(config_.getRandomSeed());
     ns3::RngSeedManager::SetRun(1);
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Random seed set to " + std::to_string(config_.getRandomSeed()));
     
     // Step 1: Create NetworkBuilder and set up network
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Step 1: Creating network topology");
     networkBuilder_ = std::make_unique<NetworkBuilder>(config_);
     networkBuilder_->createNodes();
@@ -122,7 +129,7 @@ void SimulationRunner::setup() {
     // Step 2: Create NodeConfigurator and configure PHY/MAC/Antenna layers
     // Note: In ns-3, device creation and configuration must happen together
     // We need to create devices using helpers that configure them during creation
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Step 2: Configuring PHY/MAC/Antenna layers and creating devices");
     
     nodeConfigurator_ = std::make_unique<NodeConfigurator>(config_);
@@ -169,7 +176,7 @@ void SimulationRunner::setup() {
     
     if (protocol == MACProtocol::ADAPT_1 || protocol == MACProtocol::ADAPT_3) {
         // ADAPT protocols use directional antennas without turning
-        util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+        util::Logger::getInstance().info("SimulationRunner", 
                                         "Configuring ADAPT protocol devices");
         
         // Create PHY helper
@@ -203,7 +210,7 @@ void SimulationRunner::setup() {
         
     } else {
         // CSMA protocols use directional antennas with turning
-        util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+        util::Logger::getInstance().info("SimulationRunner", 
                                         "Configuring CSMA protocol devices");
         
         // Create PHY helper
@@ -248,7 +255,7 @@ void SimulationRunner::setup() {
     // In a cleaner design, device creation would be part of NetworkBuilder
     
     // Step 3: Install internet stack and assign addresses
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Step 3: Installing internet stack and assigning addresses");
     networkBuilder_->installInternetStack();
     
@@ -262,14 +269,14 @@ void SimulationRunner::setup() {
     networkBuilder_->populateARPCache();
     
     // Step 4: Set up mobility
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Step 4: Setting up node mobility");
     mobilityManager_ = std::make_unique<MobilityManager>(config_);
     mobilityManager_->setupServerMobility(networkBuilder_->getServerNodes());
     mobilityManager_->setupClientMobility(networkBuilder_->getClientNodes());
     
     // Step 5: Configure protocol-specific parameters
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Step 5: Configuring protocol-specific parameters");
     protocolConfigurator_ = std::make_unique<ProtocolConfigurator>(config_);
     
@@ -280,13 +287,41 @@ void SimulationRunner::setup() {
     }
     
     // Step 6: Install applications
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Step 6: Installing applications");
     applicationManager_ = std::make_unique<ApplicationManager>(config_);
     applicationManager_->installServerApplications(networkBuilder_->getServerNodes(), interfaces);
     applicationManager_->installClientApplications(networkBuilder_->getClientNodes(), interfaces);
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    // Step 7: Configure animation if enabled
+    if (config_.getEnableAnimation() && animationManager_) {
+        util::Logger::getInstance().info("SimulationRunner", 
+                                        "Step 7: Configuring NetAnim animation");
+        
+        // Generate animation file path
+        animationFilePath_ = generateAnimationFilePath();
+        
+        // Initialize animation with output path
+        animationManager_->initialize(animationFilePath_);
+        
+        // Configure nodes for animation
+        animationManager_->configureNodes(networkBuilder_->getServerNodes(), 
+                                         networkBuilder_->getClientNodes());
+        
+        // Enable packet metadata
+        animationManager_->enablePacketMetadata();
+        
+        // Set update interval
+        animationManager_->setUpdateInterval(config_.getAnimationUpdateInterval());
+        
+        // Mark that animation output will be generated
+        hasAnimationOutput_ = true;
+        
+        util::Logger::getInstance().info("SimulationRunner", 
+                                        "NetAnim animation configured: " + animationFilePath_);
+    }
+    
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Simulation setup completed successfully");
 }
 
@@ -300,7 +335,7 @@ void SimulationRunner::setupTraceFile() {
         throw util::IOError(traceFilePath_, "Failed to open trace file for writing");
     }
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Trace file created: " + traceFilePath_);
     
     // Note: In the actual implementation, we would connect trace sources here
@@ -319,7 +354,7 @@ void SimulationRunner::setupAnimation() {
     // Generate animation file path
     animationFilePath_ = generateAnimationFilePath();
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Setting up NetAnim animation: " + animationFilePath_);
     
     // Create AnimationInterface
@@ -354,7 +389,7 @@ void SimulationRunner::setupAnimation() {
     anim.EnableIpv4RouteTracking("routes.xml", ns3::Seconds(0), ns3::Seconds(config_.getSimulationDuration()), 
                                  ns3::Seconds(0.25));
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "NetAnim animation configured successfully");
     
     // Note: The AnimationInterface object must persist for the duration of the simulation
@@ -365,7 +400,7 @@ void SimulationRunner::setupAnimation() {
 }
 
 void SimulationRunner::run() {
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Starting simulation execution");
     
     // Set up trace file
@@ -380,7 +415,7 @@ void SimulationRunner::run() {
     double duration = config_.getSimulationDuration();
     ns3::Simulator::Stop(ns3::Seconds(duration));
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Running simulation for " + std::to_string(duration) + " seconds");
     
     // Run simulation
@@ -391,25 +426,40 @@ void SimulationRunner::run() {
         g_traceFile.close();
     }
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Simulation execution completed");
     
     if (config_.getEnableAnimation()) {
-        util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+        util::Logger::getInstance().info("SimulationRunner", 
                                         "Animation file generated: " + animationFilePath_);
     }
 }
 
 void SimulationRunner::cleanup() {
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Cleaning up simulation resources");
+    
+    // Finalize animation if it was enabled
+    if (config_.getEnableAnimation() && animationManager_) {
+        animationManager_->finalize();
+        util::Logger::getInstance().info("SimulationRunner", 
+                                        "Animation finalized");
+    }
     
     // Destroy all simulation objects
     ns3::Simulator::Destroy();
     
-    util::Logger::getInstance().log(util::LogLevel::INFO, "SimulationRunner", 
+    util::Logger::getInstance().info("SimulationRunner", 
                                     "Cleanup completed");
 }
 
 } // namespace sim
 } // namespace thz
+
+bool SimulationRunner::isNetAnimInstalled() {
+    return AnimationManager::isNetAnimInstalled();
+}
+
+std::string SimulationRunner::getNetAnimInstallInstructions() {
+    return AnimationManager::getInstallInstructions();
+}

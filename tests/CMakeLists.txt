@@ -64,58 +64,58 @@ if(GTest_FOUND)
     endif()
     
     # NetworkBuilder test (only if simulation module is built)
-    if(TARGET thz_sim)
+    if(TARGET thz_simulation)
         add_executable(network_builder_test network_builder_test.cpp)
-        target_link_libraries(network_builder_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(network_builder_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME NetworkBuilderTest COMMAND network_builder_test)
         
         message(STATUS "Test target 'network_builder_test' created")
         
         # NetworkBuilder verification test
         add_executable(network_builder_verification_test network_builder_verification_test.cpp)
-        target_link_libraries(network_builder_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(network_builder_verification_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME NetworkBuilderVerificationTest COMMAND network_builder_verification_test)
         
         message(STATUS "Test target 'network_builder_verification_test' created")
         
         # NodeConfigurator test
         add_executable(node_configurator_test node_configurator_test.cpp)
-        target_link_libraries(node_configurator_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(node_configurator_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME NodeConfiguratorTest COMMAND node_configurator_test)
         
         message(STATUS "Test target 'node_configurator_test' created")
         
         # NodeConfigurator verification test
         add_executable(node_configurator_verification_test node_configurator_verification_test.cpp)
-        target_link_libraries(node_configurator_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(node_configurator_verification_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME NodeConfiguratorVerificationTest COMMAND node_configurator_verification_test)
         
         message(STATUS "Test target 'node_configurator_verification_test' created")
         
         # MobilityManager test
         add_executable(mobility_manager_test mobility_manager_test.cpp)
-        target_link_libraries(mobility_manager_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(mobility_manager_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME MobilityManagerTest COMMAND mobility_manager_test)
         
         message(STATUS "Test target 'mobility_manager_test' created")
         
         # ProtocolConfigurator verification test
         add_executable(protocol_configurator_verification_test protocol_configurator_verification_test.cpp)
-        target_link_libraries(protocol_configurator_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(protocol_configurator_verification_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME ProtocolConfiguratorVerificationTest COMMAND protocol_configurator_verification_test)
         
         message(STATUS "Test target 'protocol_configurator_verification_test' created")
         
         # ApplicationManager verification test
         add_executable(application_manager_verification_test application_manager_verification_test.cpp)
-        target_link_libraries(application_manager_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(application_manager_verification_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME ApplicationManagerVerificationTest COMMAND application_manager_verification_test)
         
         message(STATUS "Test target 'application_manager_verification_test' created")
         
         # SimulationRunner verification test
         add_executable(simulation_runner_verification_test simulation_runner_verification_test.cpp)
-        target_link_libraries(simulation_runner_verification_test thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(simulation_runner_verification_test thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME SimulationRunnerVerificationTest COMMAND simulation_runner_verification_test)
         
         message(STATUS "Test target 'simulation_runner_verification_test' created")
@@ -124,21 +124,21 @@ if(GTest_FOUND)
     # SimulationExecutor test (only if execution module is built)
     if(TARGET thz_exec)
         add_executable(simulation_executor_test simulation_executor_test.cpp)
-        target_link_libraries(simulation_executor_test thz_exec thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(simulation_executor_test thz_exec thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME SimulationExecutorTest COMMAND simulation_executor_test)
         
         message(STATUS "Test target 'simulation_executor_test' created")
         
         # ResultCache test
         add_executable(result_cache_test result_cache_test.cpp)
-        target_link_libraries(result_cache_test thz_exec thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(result_cache_test thz_exec thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME ResultCacheTest COMMAND result_cache_test)
         
         message(STATUS "Test target 'result_cache_test' created")
         
         # BatchExecutor test
         add_executable(batch_executor_test batch_executor_test.cpp)
-        target_link_libraries(batch_executor_test thz_exec thz_sim thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
+        target_link_libraries(batch_executor_test thz_exec thz_simulation thz_config thz_types thz_util ${NS3_LIBRARIES} GTest::GTest GTest::Main)
         add_test(NAME BatchExecutorTest COMMAND batch_executor_test)
         
         message(STATUS "Test target 'batch_executor_test' created")
@@ -175,12 +175,12 @@ if(GTest_FOUND)
     message(STATUS "Test target 'cli_test' created")
     
     # Integration tests (require all modules)
-    if(TARGET thz_exec AND TARGET thz_metrics AND TARGET thz_sim)
+    if(TARGET thz_exec AND TARGET thz_metrics AND TARGET thz_simulation)
         add_executable(end_to_end_test integration/end_to_end_test.cpp)
         target_link_libraries(end_to_end_test 
             thz_exec 
             thz_metrics 
-            thz_sim 
+            thz_simulation 
             thz_config 
             thz_types 
             thz_util 
@@ -195,7 +195,7 @@ if(GTest_FOUND)
         target_link_libraries(batch_execution_test 
             thz_exec 
             thz_metrics 
-            thz_sim 
+            thz_simulation 
             thz_config 
             thz_types 
             thz_util 
@@ -210,7 +210,7 @@ if(GTest_FOUND)
         target_link_libraries(cache_test 
             thz_exec 
             thz_metrics 
-            thz_sim 
+            thz_simulation 
             thz_config 
             thz_types 
             thz_util 

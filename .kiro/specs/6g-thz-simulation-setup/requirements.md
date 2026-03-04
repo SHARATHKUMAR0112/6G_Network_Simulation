@@ -4,6 +4,8 @@
 
 This document specifies requirements for refactoring and upgrading the existing 6G THz network simulation system into an industrial-grade, modular C++ architecture. The system is built on ns-3 network simulator with custom THz modules and currently exists as a monolithic C++ simulation file (Thz_Demo.cc) with Python post-processing scripts. This refactoring will modularize the codebase into clean, maintainable C++ components while preserving all simulation capabilities including ADAPT protocols, various modulation schemes, and comprehensive metrics analysis. The target platform is Windows with WSL2 running Ubuntu, supporting reproducible research-grade network simulations.
 
+NetAnim visualization is the primary output mechanism for showcasing simulation results, providing real-time visual representation of network topology, node mobility, and packet transmission dynamics. All simulations generate NetAnim XML output by default to enable immediate visual analysis.
+
 ## Glossary
 
 - **Simulation_System**: The complete modular C++ 6G THz network simulation system
@@ -15,7 +17,8 @@ This document specifies requirements for refactoring and upgrading the existing 
 - **Visualization_Module**: C++ or Python component generating publication-quality graphs
 - **Trace_File**: Output file containing per-packet simulation data (client_id, packet_size, packet_delay, success, discard)
 - **WSL2_Environment**: Windows Subsystem for Linux 2 running Ubuntu
-- **NetAnim**: Network animator tool for visualizing ns-3 simulations
+- **NetAnim**: Network animator tool for visualizing ns-3 simulations - the primary output mechanism for showcasing simulation results
+- **NetAnim_XML**: XML file format containing network topology, node positions, and packet transmission events for visualization
 - **ADAPT_Protocol**: Adaptive directional antenna protocol for THz communication (ADAPT-1, ADAPT-3)
 - **PDR**: Packet Delivery Ratio - percentage of successfully delivered packets
 - **QoS**: Quality of Service metric
@@ -40,7 +43,7 @@ This document specifies requirements for refactoring and upgrading the existing 
 
 ### Requirement 2: Configuration Module
 
-**User Story:** As a researcher, I want a C++ configuration system, so that I can define and validate simulation parameters programmatically.
+**User Story:** As a researcher, I want a C++ configuration system with NetAnim enabled by default, so that I can define and validate simulation parameters programmatically while ensuring visualization output.
 
 #### Acceptance Criteria
 
@@ -52,6 +55,8 @@ This document specifies requirements for refactoring and upgrading the existing 
 6. WHEN validation fails, THE Configuration_Module SHALL throw descriptive exceptions with parameter names and valid ranges
 7. THE Configuration_Module SHALL provide factory methods for common scenario templates (nanoscale, macroscale, high-density)
 8. THE Configuration_Module SHALL compute deterministic hashes for configuration identity
+9. THE Configuration_Module SHALL set animation_enabled to true by default in all configurations
+10. THE Configuration_Module SHALL include animation output path in configuration with sensible defaults
 
 ### Requirement 3: Simulation Core Refactoring
 
@@ -131,7 +136,7 @@ This document specifies requirements for refactoring and upgrading the existing 
 
 ### Requirement 8: Command-Line Interface
 
-**User Story:** As a researcher, I want a C++ CLI, so that I can run simulations from the command line.
+**User Story:** As a researcher, I want a C++ CLI with NetAnim as primary output, so that I can run simulations and immediately visualize results.
 
 #### Acceptance Criteria
 
@@ -143,6 +148,9 @@ This document specifies requirements for refactoring and upgrading the existing 
 6. THE CLI SHALL display help information with --help flag
 7. WHEN execution succeeds, THE CLI SHALL return exit code 0
 8. WHEN execution fails, THE CLI SHALL return non-zero exit code and error message
+9. WHEN simulation completes, THE CLI SHALL display NetAnim file path as the first output line
+10. WHEN simulation completes, THE CLI SHALL provide command to open NetAnim viewer (netanim <file>)
+11. THE CLI SHALL support --no-animation flag to disable NetAnim generation when not needed
 
 ### Requirement 9: Logging System
 
@@ -226,16 +234,18 @@ This document specifies requirements for refactoring and upgrading the existing 
 
 ### Requirement 15: Documentation
 
-**User Story:** As a developer, I want comprehensive documentation, so that I can understand and use the system.
+**User Story:** As a developer, I want comprehensive documentation with NetAnim visualization examples, so that I can understand and use the system effectively.
 
 #### Acceptance Criteria
 
 1. THE Simulation_System SHALL include Doxygen comments for all public APIs
 2. THE Simulation_System SHALL generate API documentation from Doxygen comments
 3. THE Simulation_System SHALL include README with build instructions and dependencies
-4. THE Simulation_System SHALL include user guide with CLI examples
+4. THE Simulation_System SHALL include user guide with CLI examples featuring NetAnim visualization
 5. THE Simulation_System SHALL include architecture documentation explaining module interactions
-6. THE Simulation_System SHALL include tutorial for running first simulation
+6. THE Simulation_System SHALL include tutorial for running first simulation and viewing NetAnim output
+7. THE Simulation_System SHALL include NetAnim visualization guide explaining node colors, packet animations, and interpretation
+8. THE Simulation_System SHALL include example NetAnim screenshots in documentation
 
 ### Requirement 16: Parameter Validation
 
@@ -342,21 +352,26 @@ This document specifies requirements for refactoring and upgrading the existing 
 4. WHEN calculating spectral efficiency, THE MetricsCalculator SHALL divide throughput by channel bandwidth
 5. THE MetricsCalculator SHALL express spectral efficiency in bits/s/Hz
 
-### Requirement 24: NetAnim Integration
+### Requirement 24: NetAnim Integration (Primary Output)
 
-**User Story:** As a researcher, I want NetAnim animation support, so that I can visualize network topology and packet flow.
+**User Story:** As a researcher, I want NetAnim visualization as the primary output, so that I can immediately see network behavior and showcase simulation results visually.
 
 #### Acceptance Criteria
 
-1. WHEN simulation runs with animation enabled, THE Simulation_Core SHALL generate NetAnim XML file
-2. WHEN generating animation, THE Simulation_Core SHALL include node positions and identifiers
-3. WHEN generating animation, THE Simulation_Core SHALL include packet transmission events with timestamps
-4. WHEN generating animation, THE Simulation_Core SHALL include link information between nodes
-5. THE Simulation_Core SHALL verify animation file is valid XML format
+1. THE Simulation_Core SHALL generate NetAnim XML file by default for all simulations
+2. WHEN generating animation, THE Simulation_Core SHALL include node positions and identifiers with descriptive labels
+3. WHEN generating animation, THE Simulation_Core SHALL include packet transmission events with timestamps and metadata
+4. WHEN generating animation, THE Simulation_Core SHALL include link information between nodes with directional antenna patterns
+5. WHEN generating animation, THE Simulation_Core SHALL color-code packets by success/failure status
+6. WHEN generating animation, THE Simulation_Core SHALL include node descriptions showing protocol and modulation scheme
+7. THE Simulation_Core SHALL verify animation file is valid XML format
+8. THE Simulation_Core SHALL name animation files with descriptive identifiers (animation_{config_id}_{timestamp}.xml)
+9. WHEN simulation completes, THE Simulation_Core SHALL display NetAnim file path prominently in output
+10. THE Configuration_Module SHALL include animation_enabled parameter defaulting to true
 
 ### Requirement 25: Configuration Templates
 
-**User Story:** As a researcher, I want predefined configuration templates, so that I can quickly set up common scenarios.
+**User Story:** As a researcher, I want predefined configuration templates with NetAnim enabled, so that I can quickly set up common scenarios and immediately visualize results.
 
 #### Acceptance Criteria
 
@@ -365,6 +380,8 @@ This document specifies requirements for refactoring and upgrading the existing 
 3. THE Configuration_Module SHALL provide a template for high-density scenarios (many nodes, moderate range)
 4. THE Configuration_Module SHALL allow customization of template parameters
 5. THE Configuration_Module SHALL document each template's intended use case
+6. THE Configuration_Module SHALL enable NetAnim animation in all templates by default
+7. THE Configuration_Module SHALL configure appropriate animation update intervals for each template based on scenario scale
 
 ### Requirement 26: Reproducibility Support
 
@@ -380,7 +397,7 @@ This document specifies requirements for refactoring and upgrading the existing 
 
 ### Requirement 27: Progress Monitoring
 
-**User Story:** As a researcher, I want real-time progress monitoring, so that I can track long-running simulations.
+**User Story:** As a researcher, I want real-time progress monitoring with NetAnim output notification, so that I can track long-running simulations and know when visualization is ready.
 
 #### Acceptance Criteria
 
@@ -388,7 +405,8 @@ This document specifies requirements for refactoring and upgrading the existing 
 2. WHEN a simulation is running, THE Execution_Module SHALL update progress at regular intervals
 3. WHEN multiple simulations are queued, THE BatchExecutor SHALL display queue position and estimated completion time
 4. WHEN a simulation completes, THE Execution_Module SHALL display total execution time and output file locations
-5. THE Execution_Module SHALL support progress callbacks for custom monitoring
+5. WHEN a simulation completes, THE Execution_Module SHALL prominently display NetAnim file path with viewing instructions
+6. THE Execution_Module SHALL support progress callbacks for custom monitoring
 
 ### Requirement 28: Metrics Export
 
@@ -426,3 +444,20 @@ This document specifies requirements for refactoring and upgrading the existing 
 3. THE CMake configuration SHALL check for required dependencies and report missing ones
 4. THE CMake configuration SHALL provide clear error messages when dependencies are missing
 5. THE Simulation_System SHALL include a dependency installation script for Ubuntu/WSL2
+
+### Requirement 31: NetAnim as Primary Showcase Output
+
+**User Story:** As a researcher, I want NetAnim visualization prioritized as the primary demonstration output, so that I can immediately showcase simulation results to stakeholders and collaborators.
+
+#### Acceptance Criteria
+
+1. THE Simulation_System SHALL enable NetAnim generation by default in all configuration templates
+2. WHEN running example simulations, THE Simulation_System SHALL automatically open NetAnim viewer if available
+3. THE Simulation_System SHALL provide a quick-start command that runs a demo simulation and displays NetAnim output
+4. THE Simulation_System SHALL include pre-generated NetAnim examples in the repository for immediate viewing
+5. WHEN batch execution completes, THE BatchExecutor SHALL generate a summary NetAnim file showing all configurations
+6. THE Simulation_System SHALL log NetAnim file generation as INFO level (not DEBUG) to ensure visibility
+7. THE README SHALL feature NetAnim visualization prominently in the introduction with example screenshots
+8. THE Simulation_System SHALL validate NetAnim installation and warn users if viewer is not available
+9. WHEN NetAnim viewer is not installed, THE Simulation_System SHALL provide installation instructions
+10. THE Configuration_Module SHALL reject configurations that disable animation unless explicitly forced with --no-animation flag

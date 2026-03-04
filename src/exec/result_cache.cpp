@@ -26,8 +26,8 @@ ResultCache::ResultCache(const std::string& cacheDirectory)
     loadCacheIndex();
     
     auto& logger = util::Logger::getInstance();
-    logger.info("ResultCache initialized with directory: " + cacheDirectory_);
-    logger.info("Cache entries loaded: " + std::to_string(cache_.size()));
+    logger.info("ResultCache", "ResultCache initialized with directory: " + cacheDirectory_);
+    logger.info("ResultCache", "Cache entries loaded: " + std::to_string(cache_.size()));
 }
 
 std::optional<ExecutionResult> ResultCache::checkCache(const std::string& configHash) {
@@ -36,19 +36,19 @@ std::optional<ExecutionResult> ResultCache::checkCache(const std::string& config
     // Check if entry exists in cache
     auto it = cache_.find(configHash);
     if (it == cache_.end()) {
-        logger.debug("Cache miss for config hash: " + configHash);
+        logger.debug("ResultCache", "Cache miss for config hash: " + configHash);
         return std::nullopt;
     }
     
     // Verify cache validity
     if (!verifyCache(configHash)) {
-        logger.warning("Cache entry invalid for config hash: " + configHash);
+        logger.warning("ResultCache", "Cache entry invalid for config hash: " + configHash);
         // Invalidate the corrupted entry
         invalidateCache(configHash, false);
         return std::nullopt;
     }
     
-    logger.info("Cache hit for config hash: " + configHash);
+    logger.info("ResultCache", "Cache hit for config hash: " + configHash);
     
     // Return cached result with status updated to CACHED
     ExecutionResult result = it->second;
@@ -62,7 +62,7 @@ void ResultCache::storeResult(const std::string& configHash, const ExecutionResu
     
     // Only cache completed simulations
     if (result.status != ExecutionStatus::COMPLETED) {
-        logger.warning("Attempted to cache non-completed result for hash: " + configHash);
+        logger.warning("ResultCache", "Attempted to cache non-completed result for hash: " + configHash);
         return;
     }
     
@@ -72,8 +72,8 @@ void ResultCache::storeResult(const std::string& configHash, const ExecutionResu
     // Save cache index to file
     saveCacheIndex();
     
-    logger.info("Cached result for config hash: " + configHash);
-    logger.info("Trace file: " + result.traceFilePath);
+    logger.info("ResultCache", "Cached result for config hash: " + configHash);
+    logger.info("ResultCache", "Trace file: " + result.traceFilePath);
 }
 
 bool ResultCache::verifyCache(const std::string& configHash) {
@@ -92,7 +92,7 @@ void ResultCache::invalidateCache(const std::string& configHash, bool deleteTrac
     
     auto it = cache_.find(configHash);
     if (it == cache_.end()) {
-        logger.warning("Attempted to invalidate non-existent cache entry: " + configHash);
+        logger.warning("ResultCache", "Attempted to invalidate non-existent cache entry: " + configHash);
         return;
     }
     
@@ -100,9 +100,9 @@ void ResultCache::invalidateCache(const std::string& configHash, bool deleteTrac
     if (deleteTraceFile) {
         try {
             std::filesystem::remove(it->second.traceFilePath);
-            logger.info("Deleted trace file: " + it->second.traceFilePath);
+            logger.info("ResultCache", "Deleted trace file: " + it->second.traceFilePath);
         } catch (const std::exception& e) {
-            logger.warning("Failed to delete trace file: " + std::string(e.what()));
+            logger.warning("ResultCache", "Failed to delete trace file: " + std::string(e.what()));
         }
     }
     
@@ -112,22 +112,22 @@ void ResultCache::invalidateCache(const std::string& configHash, bool deleteTrac
     // Save updated cache index
     saveCacheIndex();
     
-    logger.info("Invalidated cache entry for config hash: " + configHash);
+    logger.info("ResultCache", "Invalidated cache entry for config hash: " + configHash);
 }
 
 void ResultCache::clearCache(bool deleteTraceFiles) {
     auto& logger = util::Logger::getInstance();
     
-    logger.info("Clearing cache (" + std::to_string(cache_.size()) + " entries)");
+    logger.info("ResultCache", "Clearing cache (" + std::to_string(cache_.size()) + " entries)");
     
     // Optionally delete all trace files
     if (deleteTraceFiles) {
         for (const auto& [hash, result] : cache_) {
             try {
                 std::filesystem::remove(result.traceFilePath);
-                logger.debug("Deleted trace file: " + result.traceFilePath);
+                logger.debug("ResultCache", "Deleted trace file: " + result.traceFilePath);
             } catch (const std::exception& e) {
-                logger.warning("Failed to delete trace file: " + std::string(e.what()));
+                logger.warning("ResultCache", "Failed to delete trace file: " + std::string(e.what()));
             }
         }
     }
@@ -138,7 +138,7 @@ void ResultCache::clearCache(bool deleteTraceFiles) {
     // Save empty cache index
     saveCacheIndex();
     
-    logger.info("Cache cleared");
+    logger.info("ResultCache", "Cache cleared");
 }
 
 void ResultCache::loadCacheIndex() {
@@ -146,7 +146,7 @@ void ResultCache::loadCacheIndex() {
     
     // Check if cache index file exists
     if (!std::filesystem::exists(cacheIndexFile_)) {
-        logger.info("Cache index file not found, starting with empty cache");
+        logger.info("ResultCache", "Cache index file not found, starting with empty cache");
         return;
     }
     
@@ -154,7 +154,7 @@ void ResultCache::loadCacheIndex() {
         // Read JSON file
         std::ifstream file(cacheIndexFile_);
         if (!file.is_open()) {
-            logger.warning("Failed to open cache index file: " + cacheIndexFile_);
+            logger.warning("ResultCache", "Failed to open cache index file: " + cacheIndexFile_);
             return;
         }
         
@@ -180,11 +180,11 @@ void ResultCache::loadCacheIndex() {
             cache_[hash] = result;
         }
         
-        logger.info("Loaded " + std::to_string(cache_.size()) + " cache entries from index");
+        logger.info("ResultCache", "Loaded " + std::to_string(cache_.size()) + " cache entries from index");
         
     } catch (const std::exception& e) {
-        logger.error("Failed to load cache index: " + std::string(e.what()));
-        logger.info("Starting with empty cache");
+        logger.error("ResultCache", "Failed to load cache index: " + std::string(e.what()));
+        logger.info("ResultCache", "Starting with empty cache");
         cache_.clear();
     }
 }
@@ -215,10 +215,10 @@ void ResultCache::saveCacheIndex() {
         file << cacheJson.dump(2);  // Pretty print with 2-space indent
         file.close();
         
-        logger.debug("Saved cache index with " + std::to_string(cache_.size()) + " entries");
+        logger.debug("ResultCache", "Saved cache index with " + std::to_string(cache_.size()) + " entries");
         
     } catch (const std::exception& e) {
-        logger.error("Failed to save cache index: " + std::string(e.what()));
+        logger.error("ResultCache", "Failed to save cache index: " + std::string(e.what()));
     }
 }
 

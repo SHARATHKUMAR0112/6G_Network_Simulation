@@ -1,6 +1,6 @@
 #include "thz/sim.h"
 #include "thz/exceptions.h"
-#include "thz-udp-client-server-helper.h"
+#include "ns3/thz-udp-client-server-helper.h"
 #include "ns3/application-container.h"
 #include "ns3/uinteger.h"
 #include "ns3/double.h"

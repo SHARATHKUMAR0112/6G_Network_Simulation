@@ -2,7 +2,7 @@
 #include "thz/exceptions.h"
 #include "ns3/mobility-helper.h"
 #include "ns3/constant-position-mobility-model.h"
-#include "ns3/list-position-allocator.h"
+#include "ns3/position-allocator.h"
 
 namespace thz {
 namespace sim {

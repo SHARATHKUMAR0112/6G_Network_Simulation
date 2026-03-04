@@ -4,6 +4,8 @@
 
 This design document describes the refactoring of the existing monolithic 6G THz simulation system into a modular, industrial-grade C++ architecture. The current system consists of a single large C++ file (Thz_Demo.cc) that handles all aspects of simulation setup and execution, with Python scripts for post-processing. This design transforms it into a well-structured system with clear separation of concerns, maintainability, and extensibility.
 
+**NetAnim as Primary Output**: NetAnim visualization is the primary showcase mechanism for simulation results. All simulations generate NetAnim XML output by default, providing immediate visual representation of network topology, node mobility, and packet transmission dynamics. The system is designed to make NetAnim the first output users see and interact with.
+
 ### Design Goals
 
 1. **Modularity**: Separate concerns into independent, testable modules
@@ -12,6 +14,7 @@ This design document describes the refactoring of the existing monolithic 6G THz
 4. **Extensibility**: Easy to add new protocols, metrics, or visualization types
 5. **Compatibility**: Maintain full compatibility with existing ns-3 THz module
 6. **Testability**: Support comprehensive unit and integration testing
+7. **Visual Showcase**: Prioritize NetAnim visualization as the primary demonstration output
 
 ### Key Design Decisions
 
@@ -21,6 +24,8 @@ This design document describes the refactoring of the existing monolithic 6G THz
 - **Configuration**: JSON/YAML for human-readable configuration files
 - **Logging**: Custom logger with multiple levels and rotation
 - **Error Handling**: Exception-based with custom exception hierarchy
+- **Primary Output**: NetAnim XML visualization enabled by default in all configurations
+- **Showcase Strategy**: NetAnim file path displayed prominently as first output, automatic viewer launching when available
 
 ## Architecture
 
@@ -89,6 +94,11 @@ public:
     ModulationScheme getModulation() const;
     int getRandomSeed() const;
     
+    // NetAnim configuration
+    bool isAnimationEnabled() const;  // defaults to true
+    std::string getAnimationOutputPath() const;
+    double getAnimationUpdateInterval() const;
+    
     // Serialization
     std::string toJSON() const;
     std::string toYAML() const;
@@ -104,6 +114,11 @@ private:
     int randomSeed;
     double simulationDuration;
     int configuration; // 1, 20-29
+    
+    // NetAnim settings (enabled by default)
+    bool animationEnabled = true;
+    std::string animationOutputPath;
+    double animationUpdateInterval = 0.01; // seconds
     // ... other parameters
 };
 ```
@@ -163,6 +178,12 @@ public:
     void cleanup();
     
     std::string getTraceFilePath() const;
+    std::string getAnimationFilePath() const;  // NetAnim XML file
+    bool hasAnimationOutput() const;
+    
+    // NetAnim validation and setup
+    static bool isNetAnimInstalled();
+    static std::string getNetAnimInstallInstructions();
     
 private:
     SimulationConfig config_;
@@ -171,6 +192,9 @@ private:
     std::unique_ptr<MobilityManager> mobilityManager_;
     std::unique_ptr<ProtocolConfigurator> protocolConfigurator_;
     std::unique_ptr<ApplicationManager> applicationManager_;
+    std::unique_ptr<AnimationManager> animationManager_;  // NetAnim management
+    
+    std::string animationFilePath_;
 };
 ```
 
@@ -291,6 +315,9 @@ Configures MAC protocols (ADAPT, CSMA, CSMA/CA).
 
 #### ApplicationManager
 Installs and configures UDP client/server applications.
+
+#### AnimationManager
+Manages NetAnim visualization output, including node descriptions, colors, and packet metadata. Validates NetAnim installation and configures animation parameters.
 
 
 ### 3. Execution Module
@@ -415,10 +442,280 @@ enum class ExecutionStatus {
 struct ExecutionResult {
     ExecutionStatus status;
     std::string traceFilePath;
+    std::string animationFilePath;  // NetAnim XML file path
     std::string errorMessage;
     double executionTime;  // seconds
     std::string configHash;
+    bool hasAnimation;  // true if NetAnim output was generated
 };
+```
+
+
+## NetAnim Integration Design
+
+### Overview
+
+NetAnim visualization is the primary showcase output for the simulation system. This section describes design patterns and implementation strategies for making NetAnim the default, prominent output mechanism.
+
+### Design Principles
+
+1. **Default Enabled**: Animation is enabled by default in all configurations
+2. **Prominent Display**: NetAnim file path is the first output shown to users
+3. **Automatic Launch**: System attempts to open NetAnim viewer automatically when available
+4. **Validation**: System validates NetAnim installation and provides guidance
+5. **Batch Support**: Batch executions generate both individual and summary animations
+6. **Rich Metadata**: Animations include node descriptions, colors, and packet metadata
+
+### AnimationManager Implementation
+
+The AnimationManager class encapsulates all NetAnim functionality:
+
+```cpp
+class AnimationManager {
+public:
+    explicit AnimationManager(const SimulationConfig& config);
+    
+    // Initialization
+    void initialize(const std::string& outputPath);
+    bool isEnabled() const;
+    
+    // Node configuration
+    void configureNodes(ns3::NodeContainer& servers, ns3::NodeContainer& clients);
+    void setNodeDescription(uint32_t nodeId, const std::string& description);
+    void setNodeColor(uint32_t nodeId, uint8_t r, uint8_t g, uint8_t b);
+    
+    // Packet metadata
+    void enablePacketMetadata();
+    void setUpdateInterval(double interval);
+    
+    // Output management
+    std::string getOutputFilePath() const;
+    void finalize();
+    
+    // Static utilities
+    static bool isNetAnimInstalled();
+    static std::string getInstallInstructions();
+    static bool launchViewer(const std::string& animationFile);
+    
+private:
+    SimulationConfig config_;
+    ns3::Ptr<ns3::AnimationInterface> animationInterface_;
+    std::string outputPath_;
+    bool enabled_;
+    
+    void applyProtocolColors();
+    void applyNodeLabels();
+};
+```
+
+### CLI Output Design
+
+The CLI must prioritize NetAnim output display:
+
+```cpp
+void displaySimulationResults(const ExecutionResult& result) {
+    std::cout << "\n";
+    std::cout << "========================================\n";
+    std::cout << "Simulation Complete\n";
+    std::cout << "========================================\n\n";
+    
+    // NetAnim output FIRST and PROMINENT
+    if (result.hasAnimation) {
+        std::cout << "📊 VISUALIZATION OUTPUT:\n";
+        std::cout << "   NetAnim File: " << result.animationFilePath << "\n\n";
+        std::cout << "   View with: netanim " << result.animationFilePath << "\n";
+        
+        // Attempt automatic launch
+        if (AnimationManager::isNetAnimInstalled()) {
+            std::cout << "   Attempting to launch NetAnim viewer...\n";
+            if (AnimationManager::launchViewer(result.animationFilePath)) {
+                std::cout << "   ✓ NetAnim viewer launched\n";
+            }
+        } else {
+            std::cout << "   ⚠ NetAnim viewer not found\n";
+            std::cout << "   Install with: " << AnimationManager::getInstallInstructions() << "\n";
+        }
+        std::cout << "\n";
+    }
+    
+    // Other outputs follow
+    std::cout << "📁 Data Files:\n";
+    std::cout << "   Trace File: " << result.traceFilePath << "\n";
+    std::cout << "   Execution Time: " << result.executionTime << " seconds\n";
+    std::cout << "\n========================================\n";
+}
+```
+
+### Quick-Start Demo Command
+
+The CLI provides a --demo command for immediate visualization:
+
+```cpp
+void executeDemoCommand() {
+    std::cout << "Running demonstration simulation...\n";
+    std::cout << "This will showcase NetAnim visualization capabilities.\n\n";
+    
+    // Create a small, fast demo configuration
+    SimulationConfig demoConfig;
+    demoConfig.nodeCount = 5;
+    demoConfig.packetSize = 512;
+    demoConfig.interArrivalTime = 0.05;
+    demoConfig.simulationDuration = 10.0;  // 10 seconds
+    demoConfig.protocol = MACProtocol::ADAPT_1;
+    demoConfig.modulation = ModulationScheme::QPSK;
+    demoConfig.animationEnabled = true;
+    demoConfig.animationOutputPath = "demo_animation.xml";
+    
+    // Execute simulation
+    SimulationExecutor executor;
+    auto result = executor.execute(demoConfig);
+    
+    // Display results with emphasis on NetAnim
+    displaySimulationResults(result);
+    
+    // Automatically attempt to launch viewer
+    if (result.hasAnimation && AnimationManager::isNetAnimInstalled()) {
+        AnimationManager::launchViewer(result.animationFilePath);
+    }
+}
+```
+
+Usage:
+```bash
+./thz_sim --demo
+# Runs a quick demonstration and automatically opens NetAnim viewer
+```
+
+### Batch Execution NetAnim Strategy
+
+For batch executions, generate both individual and summary animations:
+
+```cpp
+class BatchExecutor {
+public:
+    void execute(const std::vector<SimulationConfig>& configs) {
+        std::vector<ExecutionResult> results;
+        
+        // Run individual simulations
+        for (const auto& config : configs) {
+            auto result = executeSingle(config);
+            results.push_back(result);
+        }
+        
+        // Generate summary NetAnim file
+        if (shouldGenerateSummary()) {
+            std::string summaryPath = generateSummaryAnimation(results);
+            std::cout << "\n📊 BATCH SUMMARY ANIMATION:\n";
+            std::cout << "   " << summaryPath << "\n";
+            std::cout << "   View with: netanim " << summaryPath << "\n\n";
+        }
+    }
+    
+private:
+    std::string generateSummaryAnimation(const std::vector<ExecutionResult>& results);
+    bool shouldGenerateSummary() const;
+};
+```
+
+### Configuration Template Defaults
+
+All configuration templates enable NetAnim by default:
+
+```cpp
+SimulationConfig SimulationConfig::createNanoscale() {
+    SimulationConfig config;
+    config.nodeCount = 10;
+    config.packetSize = 512;
+    config.interArrivalTime = 0.01;
+    config.protocol = MACProtocol::ADAPT_1;
+    config.modulation = ModulationScheme::QPSK;
+    
+    // NetAnim enabled by default
+    config.animationEnabled = true;
+    config.animationOutputPath = "animations/nanoscale.xml";
+    config.animationUpdateInterval = 0.01;  // 10ms updates for fine-grained visualization
+    
+    return config;
+}
+
+SimulationConfig SimulationConfig::createMacroscale() {
+    SimulationConfig config;
+    config.nodeCount = 50;
+    config.packetSize = 1024;
+    config.interArrivalTime = 0.1;
+    config.protocol = MACProtocol::ADAPT_3;
+    config.modulation = ModulationScheme::QAM_64;
+    
+    // NetAnim enabled by default
+    config.animationEnabled = true;
+    config.animationOutputPath = "animations/macroscale.xml";
+    config.animationUpdateInterval = 0.05;  // 50ms updates for larger scale
+    
+    return config;
+}
+```
+
+### NetAnim Validation and Installation Checking
+
+```cpp
+bool AnimationManager::isNetAnimInstalled() {
+    // Check if netanim command is available
+    int result = std::system("which netanim > /dev/null 2>&1");
+    return (result == 0);
+}
+
+std::string AnimationManager::getInstallInstructions() {
+    return "sudo apt-get install netanim";
+}
+
+bool AnimationManager::launchViewer(const std::string& animationFile) {
+    if (!isNetAnimInstalled()) {
+        return false;
+    }
+    
+    // Launch in background
+    std::string command = "netanim " + animationFile + " &";
+    int result = std::system(command.c_str());
+    return (result == 0);
+}
+```
+
+### Node Visualization Customization
+
+Apply meaningful colors and descriptions to nodes:
+
+```cpp
+void AnimationManager::applyProtocolColors() {
+    // Color-code nodes by protocol type
+    switch (config_.getProtocol()) {
+        case MACProtocol::CSMA:
+            // Blue for CSMA
+            setNodeColor(nodeId, 0, 100, 255);
+            break;
+        case MACProtocol::ADAPT_1:
+            // Green for ADAPT-1
+            setNodeColor(nodeId, 0, 255, 100);
+            break;
+        case MACProtocol::CSMA_CA:
+            // Orange for CSMA/CA
+            setNodeColor(nodeId, 255, 165, 0);
+            break;
+        case MACProtocol::ADAPT_3:
+            // Purple for ADAPT-3
+            setNodeColor(nodeId, 200, 0, 255);
+            break;
+    }
+}
+
+void AnimationManager::applyNodeLabels() {
+    // Add descriptive labels showing configuration
+    std::string description = 
+        "Protocol: " + protocolToString(config_.getProtocol()) + "\n" +
+        "Modulation: " + modulationToString(config_.getModulation()) + "\n" +
+        "Packet Size: " + std::to_string(config_.getPacketSize()) + " bytes";
+    
+    setNodeDescription(nodeId, description);
+}
 ```
 
 
@@ -518,6 +815,26 @@ Property 19: Metrics Export Format Validity
 Property 20: Configuration Template Validity
 *For any* configuration template (nanoscale, macroscale, high-density), the generated configuration should pass validation
 **Validates: Requirements 25.1, 25.2, 25.3**
+
+Property 21: NetAnim File Generation
+*For any* simulation run with animation enabled (default), a valid NetAnim XML file should be generated at the specified output path
+**Validates: Requirements 24.1, 24.8, 31.1**
+
+Property 22: NetAnim XML Validity
+*For any* generated NetAnim XML file, the file should be well-formed XML parseable by standard XML parsers and the NetAnim viewer
+**Validates: Requirements 24.7**
+
+Property 23: NetAnim Node Information Completeness
+*For any* simulation with animation enabled, the NetAnim file should include node positions, identifiers, and descriptions for all nodes in the simulation
+**Validates: Requirements 24.2, 24.6**
+
+Property 24: NetAnim Packet Event Recording
+*For any* simulation with animation enabled, the NetAnim file should include packet transmission events with timestamps for all transmitted packets
+**Validates: Requirements 24.3**
+
+Property 25: Animation Enabled by Default
+*For any* configuration created via factory methods or templates, animation_enabled should default to true unless explicitly disabled
+**Validates: Requirements 2.9, 25.6, 31.1**
 
 
 ## Error Handling
@@ -627,15 +944,18 @@ tests/
 │   ├── config_test.cpp
 │   ├── metrics_test.cpp
 │   ├── trace_parser_test.cpp
+│   ├── animation_manager_test.cpp
 │   └── cli_test.cpp
 ├── property/
 │   ├── config_properties_test.cpp
 │   ├── metrics_properties_test.cpp
 │   ├── reproducibility_test.cpp
-│   └── trace_format_test.cpp
+│   ├── trace_format_test.cpp
+│   └── netanim_properties_test.cpp
 └── integration/
     ├── end_to_end_test.cpp
-    └── batch_execution_test.cpp
+    ├── batch_execution_test.cpp
+    └── netanim_integration_test.cpp
 ```
 
 ### Testing Guidelines
@@ -644,8 +964,9 @@ tests/
 2. **Property tests** may take longer due to 100+ iterations
 3. **Integration tests** may run actual simulations (use small configurations)
 4. All tests should be deterministic (use fixed seeds for randomization)
-5. Tests should clean up resources (temp files, etc.)
+5. Tests should clean up resources (temp files, NetAnim XML files, etc.)
 6. Use test fixtures for common setup/teardown
+7. **NetAnim tests** should verify XML validity and file generation, but not require NetAnim viewer installation
 
 
 ## Implementation Details
@@ -674,7 +995,9 @@ tests/
 │   │   ├── protocol_configurator.h
 │   │   ├── protocol_configurator.cpp
 │   │   ├── application_manager.h
-│   │   └── application_manager.cpp
+│   │   ├── application_manager.cpp
+│   │   ├── animation_manager.h
+│   │   └── animation_manager.cpp
 │   ├── exec/
 │   │   ├── simulation_executor.h
 │   │   ├── simulation_executor.cpp
@@ -767,15 +1090,22 @@ endif()
 
 The README.md file must include:
 
-1. **Prerequisites**:
+1. **Introduction with NetAnim Showcase**:
+   - Feature NetAnim visualization prominently with example screenshots
+   - Explain that NetAnim is the primary output for demonstrating simulation results
+   - Include animated GIF or screenshot showing NetAnim in action
+   - Highlight immediate visual feedback as a key feature
+
+2. **Prerequisites**:
    - Windows 10/11 with WSL2 enabled
    - Ubuntu 20.04 or later installed in WSL2
-   - ns-3 installed in WSL Ubuntu environment
+   - ns-3 installed in WSL Ubuntu environment (with NetAnim support)
+   - NetAnim viewer installed (provide installation command: `sudo apt-get install netanim`)
    - C++17 compatible compiler (g++ 9+ or clang++ 10+)
    - CMake 3.15+
    - Required libraries: nlohmann-json, yaml-cpp, Google Test
 
-2. **Build Instructions** (WSL Ubuntu Terminal):
+3. **Build Instructions** (WSL Ubuntu Terminal):
    ```bash
    # Open WSL Ubuntu terminal
    cd /mnt/c/path/to/6g-thz-simulation
@@ -784,7 +1114,18 @@ The README.md file must include:
    make -j$(nproc)
    ```
 
-3. **Running Tests** (WSL Ubuntu Terminal):
+4. **Quick Start with NetAnim Visualization** (WSL Ubuntu Terminal):
+   ```bash
+   # Run demo simulation and view animation
+   ./thz_sim --demo
+   # This will:
+   # 1. Run a quick demonstration simulation
+   # 2. Display the NetAnim file path prominently
+   # 3. Automatically open NetAnim viewer if available
+   # 4. Show command to manually open: netanim <file>
+   ```
+
+5. **Running Tests** (WSL Ubuntu Terminal):
    ```bash
    cd build
    ctest
@@ -792,23 +1133,40 @@ The README.md file must include:
    ./tests/unit/config_test
    ```
 
-4. **Running Simulations** (WSL Ubuntu Terminal):
+6. **Running Simulations** (WSL Ubuntu Terminal):
    ```bash
-   # Single simulation
+   # Single simulation (NetAnim enabled by default)
    ./thz_sim --config ../configs/nanoscale.json
+   # Output will show:
+   # ========================================
+   # NetAnim Output: /path/to/animation.xml
+   # View with: netanim /path/to/animation.xml
+   # ========================================
+   
+   # Disable animation if not needed
+   ./thz_sim --config ../configs/nanoscale.json --no-animation
    
    # Batch execution
    ./thz_sim --batch ../configs/
+   # Batch mode generates individual NetAnim files plus a summary animation
    
    # Analyze existing trace
    ./thz_sim --analyze ../results/trace_abc123.txt
    ```
 
-5. **Important Notes**:
+7. **NetAnim Visualization Guide**:
+   - Node colors indicate protocol type and status
+   - Packet animations show transmission events
+   - Timeline controls allow replay of simulation
+   - Node descriptions show configuration details
+   - Refer to NetAnim documentation for advanced features
+
+8. **Important Notes**:
    - All builds and executions MUST be done in WSL Ubuntu terminal
    - Do NOT use Windows PowerShell or CMD for building or running
    - Configuration files can be edited in Windows but accessed via `/mnt/c/` paths
    - Output files will be written to the specified output directory
+   - NetAnim files can be opened in Windows if NetAnim is installed on Windows side
 
 ### Key Implementation Notes
 
@@ -819,6 +1177,9 @@ The README.md file must include:
 5. **Const Correctness**: Mark all read-only methods as const
 6. **RAII**: Use RAII for resource management (files, ns-3 objects)
 7. **Namespace Organization**: All code in thz namespace with sub-namespaces
+8. **NetAnim Integration**: Use ns-3 AnimationInterface class, log at INFO level (not DEBUG)
+9. **NetAnim Validation**: Check for NetAnim installation at startup, provide clear installation instructions if missing
+10. **CLI Output Priority**: Display NetAnim file path as the first output line after simulation completion
 
 ### Build and Execution Environment
 
@@ -918,9 +1279,10 @@ File-based approach is simpler and maintains clear separation between C++ core a
 ### Phase 1: Core Infrastructure
 1. Set up CMake build system (in WSL Ubuntu terminal)
 2. Create directory structure
-3. Implement Configuration Module
+3. Implement Configuration Module with NetAnim defaults
 4. Implement Logger and Exception classes
 5. Write unit tests for Configuration Module
+6. Verify NetAnim is available in ns-3 installation
 
 ### Phase 2: Simulation Core Refactoring
 1. Extract NetworkBuilder from Thz_Demo.cc
@@ -928,26 +1290,32 @@ File-based approach is simpler and maintains clear separation between C++ core a
 3. Extract MobilityManager from Thz_Demo.cc
 4. Extract ProtocolConfigurator from Thz_Demo.cc
 5. Extract ApplicationManager from Thz_Demo.cc
-6. Implement SimulationRunner to orchestrate components
-7. Verify refactored code produces identical results to original
+6. Implement AnimationManager for NetAnim integration
+7. Implement SimulationRunner to orchestrate components (including AnimationManager)
+8. Verify refactored code produces identical results to original
+9. Verify NetAnim XML files are generated correctly
 
 ### Phase 3: Execution and Metrics
-1. Implement SimulationExecutor
+1. Implement SimulationExecutor with NetAnim output handling
 2. Implement TraceParser
 3. Implement MetricsCalculator
 4. Implement MetricsExporter
 5. Write unit and property tests for metrics
+6. Write unit tests for AnimationManager
 
 ### Phase 4: Advanced Features
-1. Implement BatchExecutor
-2. Implement ResultCache
-3. Implement CLI
-4. Write integration tests
+1. Implement BatchExecutor with summary NetAnim generation
+2. Implement ResultCache (including animation file paths)
+3. Implement CLI with prominent NetAnim output display
+4. Implement --demo command for quick visualization
+5. Implement NetAnim viewer auto-launch functionality
+6. Write integration tests including NetAnim validation
 
 ### Phase 5: Optional Components
 1. Implement Python bindings (if desired)
 2. Implement Python visualization module
-3. Generate documentation
+3. Generate documentation with NetAnim examples
+4. Create pre-generated NetAnim examples for repository
 
 ### Validation at Each Phase
 
@@ -956,4 +1324,6 @@ After each phase, validate that:
 2. Code compiles without warnings
 3. Existing functionality is preserved
 4. New functionality works as specified
+5. NetAnim files are generated correctly (Phase 2 onwards)
+6. NetAnim output is displayed prominently in CLI (Phase 4 onwards)
 
