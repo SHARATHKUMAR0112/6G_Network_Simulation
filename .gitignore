@@ -55,6 +55,7 @@ config_demo
 Doxyfile
 CMakeDoxyfile.in
 CMakeDoxygenDefaults.cmake
+F:\Agent_Projects\6G_Network_Sim\6G_Network_Sim
 
 # Empty placeholder files
 .gitkeep
