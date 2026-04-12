@@ -1,8 +1,3 @@
-F:\Agent_Projects\6G_Network_Sim\6G_Network_Sim\.
-F:\Agent_Projects\6G_Network_Sim\6G_Network_Sim
-F:\Agent_Projects\6G_Network_Sim\source_code.md
-sim_results/.
-
 # Build artifacts
 build/
 *.o
@@ -45,3 +40,21 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+
+# Nested git repositories and reference materials
+6G_Network_Sim/
+ThZ_module/
+
+# Kiro IDE files
+.kiro/
+
+# Build executables
+config_demo
+
+# Generated Doxygen files
+Doxyfile
+CMakeDoxyfile.in
+CMakeDoxygenDefaults.cmake
+
+# Empty placeholder files
+.gitkeep

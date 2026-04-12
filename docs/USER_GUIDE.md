@@ -19,6 +19,7 @@ The 6G THz Network Simulation System is a modular, industrial-grade C++ simulati
 
 ### Key Features
 
+- **NetAnim Visualization**: Real-time network animation as primary output (enabled by default)
 - **Modular Architecture**: Clean separation of concerns (Configuration, Simulation, Execution, Metrics)
 - **Flexible Configuration**: JSON/YAML configuration files with validation
 - **Multiple Protocols**: CSMA, ADAPT-1, CSMA/CA, ADAPT-3
@@ -26,7 +27,6 @@ The 6G THz Network Simulation System is a modular, industrial-grade C++ simulati
 - **Batch Execution**: Run parameter sweeps with parallel execution
 - **Result Caching**: Avoid re-running expensive simulations
 - **Comprehensive Metrics**: Throughput, latency, jitter, PDR, QoS, spectral efficiency
-- **NetAnim Support**: Visualize network topology and packet flow
 
 ## System Requirements
 
@@ -40,11 +40,12 @@ The 6G THz Network Simulation System is a modular, industrial-grade C++ simulati
 
 ### Optional Software
 
+- **NetAnim**: Network animator for visualization (primary output mechanism - highly recommended)
 - **nlohmann/json**: For JSON configuration support
 - **yaml-cpp**: For YAML configuration support
 - **Google Test**: For running unit and property-based tests
 - **Doxygen**: For generating API documentation
-- **Python 3.7+**: For visualization (optional)
+- **Python 3.7+**: For additional visualization tools (optional)
 
 ### Hardware Requirements
 
@@ -91,6 +92,9 @@ sudo apt install -y libgtest-dev
 
 # Install documentation tools
 sudo apt install -y doxygen graphviz
+
+# Install NetAnim (primary visualization tool - highly recommended)
+sudo apt install -y netanim
 ```
 
 ### Step 3: Install ns-3
@@ -247,7 +251,8 @@ enableAnimation: false
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `randomSeed` | integer | auto-generated | Random seed for reproducibility |
-| `enableAnimation` | boolean | false | Enable NetAnim XML generation |
+| `animationEnabled` | boolean | true | Enable NetAnim XML generation (enabled by default) |
+| `animationOutputPath` | string | auto-generated | Path for NetAnim XML output file |
 
 ### Configuration Templates
 
@@ -309,18 +314,60 @@ If validation fails, the system will report the specific parameter and valid ran
 
 ## Running Simulations
 
+### Quick Start with NetAnim Visualization
+
+The fastest way to see the system in action:
+
+```bash
+# Run demonstration simulation with automatic NetAnim visualization
+./thz_sim --demo
+
+# Expected output:
+========================================
+Simulation Complete
+========================================
+
+📊 VISUALIZATION OUTPUT:
+   NetAnim File: demo_animation.xml
+   
+   View with: netanim demo_animation.xml
+   Attempting to launch NetAnim viewer...
+   ✓ NetAnim viewer launched
+
+📁 Data Files:
+   Trace File: results/trace_demo.txt
+   Execution Time: 8.2 seconds
+========================================
+```
+
+The `--demo` command:
+- Runs a small, fast simulation (5 nodes, 10 seconds)
+- Generates NetAnim visualization automatically
+- Attempts to launch NetAnim viewer if installed
+- Provides immediate visual feedback
+
 ### Command-Line Interface
 
 The main executable is `thz_sim` (located in the `build/` directory).
 
-### Basic Usage
+### Basic Usage with NetAnim
+
+All simulations generate NetAnim output by default:
 
 ```bash
-# Run with configuration file
+# Run with configuration file (NetAnim enabled by default)
 ./thz_sim run --config ../configs/nanoscale.json
 
-# Run with inline parameters
+# Expected NetAnim output:
+📊 VISUALIZATION OUTPUT:
+   NetAnim File: animations/nanoscale_abc123.xml
+   View with: netanim animations/nanoscale_abc123.xml
+
+# Run with inline parameters (NetAnim enabled)
 ./thz_sim run --nodes 20 --packet-size 1024 --protocol ADAPT_1
+
+# Disable NetAnim if not needed
+./thz_sim run --config ../configs/nanoscale.json --no-animation
 
 # Run with verbose output
 ./thz_sim run --config ../configs/nanoscale.json --verbose
@@ -346,14 +393,48 @@ The main executable is `thz_sim` (located in the `build/` directory).
 - `--duration <T>` - Simulation duration in seconds
 - `--output <dir>` - Output directory for trace files (default: ./results)
 - `--verbose` - Enable verbose logging to console
-- `--animation` - Enable NetAnim XML generation
+- `--no-animation` - Disable NetAnim XML generation (enabled by default)
+- `--animation-output <path>` - Custom path for NetAnim XML file
+- `--demo` - Run quick demonstration with automatic visualization
 
-**Example:**
+**Example with NetAnim:**
 
 ```bash
+# Run with NetAnim enabled (default)
 ./thz_sim run --nodes 10 --packet-size 512 --protocol ADAPT_1 \
-  --modulation QPSK --duration 5 --seed 12345 --verbose
+  --modulation QPSK --duration 5 --seed 12345
+
+# Output shows NetAnim file first:
+📊 VISUALIZATION OUTPUT:
+   NetAnim File: animations/simulation_abc123.xml
+   View with: netanim animations/simulation_abc123.xml
+
+# Custom NetAnim output path
+./thz_sim run --config config.json --animation-output my_viz.xml
+
+# Disable NetAnim for faster execution
+./thz_sim run --config config.json --no-animation
 ```
+
+**Expected NetAnim Output for Different Scenarios:**
+
+**Nanoscale (ADAPT-1, 10 nodes):**
+- Green nodes (ADAPT-1 protocol)
+- Tight clustering around server
+- Rapid packet exchanges (mostly green packets)
+- High success rate visible
+
+**Macroscale (ADAPT-3, 50 nodes):**
+- Purple nodes (ADAPT-3 protocol)
+- Wide distribution across topology
+- Longer packet transmission times
+- More varied success/failure patterns
+
+**High-Density (CSMA/CA, many nodes):**
+- Orange nodes (CSMA/CA protocol)
+- Dense node placement
+- More red packets (collisions)
+- Bursty traffic patterns
 
 #### 2. Batch Execution
 
@@ -416,6 +497,165 @@ The main executable is `thz_sim` (located in the `build/` directory).
 - `1` - Configuration error (invalid parameters, missing files)
 - `2` - Simulation error (ns-3 failures, runtime errors)
 - `3` - I/O error (cannot write output files)
+
+## NetAnim Visualization
+
+### Overview
+
+NetAnim visualization is the **primary output mechanism** for this simulation system. All simulations generate NetAnim XML files by default, providing immediate visual understanding of network behavior.
+
+### Viewing NetAnim Output
+
+```bash
+# After running a simulation, open the NetAnim file
+netanim animations/simulation_abc123.xml
+
+# Or let the system launch it automatically with --demo
+./thz_sim --demo
+```
+
+### Understanding NetAnim Visualizations
+
+#### Node Color Coding by Protocol
+
+| Protocol | Color | Visual Indicator |
+|----------|-------|------------------|
+| CSMA | Blue | 0-way handshake |
+| ADAPT-1 | Green | 1-way handshake |
+| CSMA/CA | Orange | 2-way handshake |
+| ADAPT-3 | Purple | 3-way handshake |
+
+#### Packet Color Coding
+
+| Status | Color | Meaning |
+|--------|-------|---------|
+| Success | Green | Packet delivered successfully |
+| Failure | Red | Packet failed (collision/interference) |
+
+### Configuration Template NetAnim Examples
+
+#### Nanoscale Template Visualization
+
+```bash
+# Run nanoscale template
+./thz_sim run --config configs/nanoscale.json
+
+# Expected NetAnim output:
+# - Green nodes (ADAPT-1 protocol)
+# - Tight clustering (short range)
+# - High packet density
+# - Mostly green packets (high success rate)
+# - Rapid packet exchanges
+```
+
+**What to observe:**
+- Nodes positioned close together (nanoscale range)
+- Frequent packet transmissions
+- High success rate (dense green packet flow)
+- Minimal red packets (low collision rate)
+
+**Typical metrics correlation:**
+- PDR: 95-99%
+- Throughput: High (100+ Mbps)
+- Latency: Low (< 5 ms)
+
+#### Macroscale Template Visualization
+
+```bash
+# Run macroscale template
+./thz_sim run --config configs/macroscale.yaml
+
+# Expected NetAnim output:
+# - Purple nodes (ADAPT-3 protocol)
+# - Wide distribution (long range)
+# - Longer packet transmission times
+# - Mixed green/red packets
+# - Visible propagation delays
+```
+
+**What to observe:**
+- Nodes spread across larger area
+- Longer packet flight times (visible propagation)
+- More varied success/failure patterns
+- Directional antenna steering
+
+**Typical metrics correlation:**
+- PDR: 85-95%
+- Throughput: Moderate (50-100 Mbps)
+- Latency: Moderate (5-15 ms)
+
+#### High-Density Template Visualization
+
+```bash
+# Run high-density template
+./thz_sim run --config configs/high_density.json
+
+# Expected NetAnim output:
+# - Orange nodes (CSMA/CA protocol)
+# - Many nodes in moderate area
+# - High contention visible
+# - More red packets (collisions)
+# - Bursty traffic patterns
+```
+
+**What to observe:**
+- Dense node placement
+- Frequent simultaneous transmissions
+- More red packets (collision indication)
+- Irregular packet timing (contention)
+
+**Typical metrics correlation:**
+- PDR: 75-90%
+- Throughput: Variable (30-80 Mbps)
+- Latency: Higher (10-25 ms)
+- Jitter: Higher (2-5 ms)
+
+### NetAnim Timeline Controls
+
+- **Play/Pause**: Control animation playback
+- **Speed slider**: Adjust playback speed for detailed analysis
+- **Timeline scrubber**: Jump to specific simulation time
+- **Zoom**: Zoom in/out to see topology details
+- **Node selection**: Click nodes to see detailed information
+
+### Interpreting Common Patterns
+
+#### Successful Network Operation
+- Steady stream of green packets
+- Minimal red (failed) packets
+- Smooth, consistent packet flow
+- Correlates with high PDR (> 95%)
+
+#### Network Congestion
+- Increasing red (failed) packets
+- Packet bursts followed by gaps
+- Multiple simultaneous transmissions
+- Correlates with decreased PDR (< 80%)
+
+#### Protocol-Specific Behavior
+
+**CSMA (Blue)**: Simple carrier sensing, may show collision clusters  
+**ADAPT-1 (Green)**: 1-way handshake, fewer collisions than CSMA  
+**CSMA/CA (Orange)**: 2-way handshake, minimal collisions but higher overhead  
+**ADAPT-3 (Purple)**: 3-way handshake, very few collisions, highest overhead
+
+### Troubleshooting NetAnim
+
+**NetAnim not installed:**
+```bash
+sudo apt-get install netanim
+```
+
+**NetAnim won't launch in WSL2:**
+- Windows 11: Use WSLg (built-in GUI support)
+- Windows 10: Install X server (VcXsrv or Xming)
+
+**Animation file not generated:**
+- Check if `--no-animation` flag was used
+- Verify `animationEnabled: true` in configuration
+- Check simulation logs for errors
+
+**For detailed NetAnim guide, see:** [NETANIM_GUIDE.md](NETANIM_GUIDE.md)
 
 ## Analyzing Results
 
@@ -532,6 +772,37 @@ qos,0.87,score
 - **Typical values**: 0.7-0.9
 
 ## Output Files
+
+### NetAnim Files (Primary Output)
+
+**Location**: `./animations/` or `./results/` (depending on configuration)
+
+**Naming Convention**: `animation_{config_hash}_{timestamp}.xml` or custom name
+
+**Format**: XML file compatible with NetAnim visualization tool
+
+**Content**:
+- Node positions and identifiers with descriptive labels
+- Packet transmission events with timestamps
+- Link information between nodes
+- Protocol and modulation metadata
+- Success/failure indicators for packets
+
+**Usage**: 
+```bash
+# Open with NetAnim viewer
+netanim animations/animation_abc123.xml
+
+# Or use system default
+xdg-open animations/animation_abc123.xml
+```
+
+**Why NetAnim is primary output:**
+- Immediate visual understanding of network behavior
+- Intuitive representation of packet flow and collisions
+- Protocol-specific color coding for quick identification
+- Timeline controls for detailed analysis
+- Complements quantitative metrics with qualitative insights
 
 ### Trace Files
 
@@ -776,13 +1047,47 @@ awk -F',' '$1=="throughput" {print $2}' results/trace_metrics.csv
 
 ### Visualization with NetAnim
 
-```bash
-# Enable animation in configuration
-./thz_sim run --config config.json --animation
+NetAnim is the primary visualization tool (enabled by default):
 
-# Open with NetAnim
-netanim results/anim_*.xml
+```bash
+# Run with NetAnim enabled (default)
+./thz_sim run --config config.json
+
+# Output shows NetAnim file path:
+📊 VISUALIZATION OUTPUT:
+   NetAnim File: animations/simulation_abc123.xml
+   View with: netanim animations/simulation_abc123.xml
+
+# Open NetAnim viewer
+netanim animations/simulation_abc123.xml
+
+# Run demo for quick visualization
+./thz_sim --demo
+
+# Disable NetAnim for faster batch processing
+./thz_sim run --config config.json --no-animation
+
+# Custom NetAnim output path
+./thz_sim run --config config.json --animation-output my_custom_viz.xml
 ```
+
+**Comparing protocols visually:**
+
+```bash
+# Run same scenario with different protocols
+./thz_sim run --nodes 20 --protocol CSMA --animation-output compare_csma.xml
+./thz_sim run --nodes 20 --protocol ADAPT_1 --animation-output compare_adapt1.xml
+./thz_sim run --nodes 20 --protocol CSMA_CA --animation-output compare_csmaca.xml
+./thz_sim run --nodes 20 --protocol ADAPT_3 --animation-output compare_adapt3.xml
+
+# Open animations side-by-side to compare:
+# - CSMA (blue nodes): Simple, may show collision clusters
+# - ADAPT-1 (green nodes): Fewer collisions, directional antennas
+# - CSMA/CA (orange nodes): Minimal collisions, higher overhead
+# - ADAPT-3 (purple nodes): Very few collisions, highest overhead
+```
+
+**For detailed NetAnim usage, see:** [NETANIM_GUIDE.md](NETANIM_GUIDE.md)
 
 ## Best Practices
 
@@ -799,6 +1104,7 @@ netanim results/anim_*.xml
 
 ## See Also
 
+- [NetAnim Visualization Guide](NETANIM_GUIDE.md) - Comprehensive NetAnim usage and interpretation
 - [Build Instructions](BUILD.md) - Detailed build instructions
 - [CLI Usage](CLI_USAGE.md) - Command-line interface reference
 - [Configuration Module](CONFIG_MODULE.md) - Configuration details

@@ -31,6 +31,7 @@ The 6G THz Network Simulation System is a modular, industrial-grade C++ simulati
 - **Simulation Core**: Network setup and simulation execution
 - **Execution Module**: Orchestration, caching, and batch processing
 - **Metrics Module**: Trace parsing and performance analysis
+- **Animation Module**: NetAnim visualization generation (primary output)
 - **Utility Module**: Logging, error handling, and common utilities
 
 ## Design Principles
@@ -86,22 +87,25 @@ High-level modules don't depend on low-level modules:
 │                   (main executable)                          │
 └────────────────────┬────────────────────────────────────────┘
                      │
-        ┌────────────┼────────────┐
-        │            │            │
-        ▼            ▼            ▼
-┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-│Configuration │ │  Execution   │ │   Metrics    │
-│   Module     │ │   Module     │ │   Module     │
-└──────────────┘ └──────┬───────┘ └──────────────┘
-                        │
-                        ▼
-                ┌──────────────┐
-                │ Simulation   │
-                │    Core      │
-                │  (ns-3 +     │
-                │ THz Module)  │
-                └──────────────┘
+        ┌────────────┼────────────┬────────────┐
+        │            │            │            │
+        ▼            ▼            ▼            ▼
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│Configuration │ │  Execution   │ │   Metrics    │ │  Animation   │
+│   Module     │ │   Module     │ │   Module     │ │   Module     │
+└──────────────┘ └──────┬───────┘ └──────────────┘ └──────┬───────┘
+                        │                                   │
+                        └───────────┬───────────────────────┘
+                                    ▼
+                            ┌──────────────┐
+                            │ Simulation   │
+                            │    Core      │
+                            │  (ns-3 +     │
+                            │ THz Module)  │
+                            └──────────────┘
 ```
+
+**NetAnim as Primary Output**: The Animation Module generates NetAnim XML files by default for all simulations, providing immediate visual representation of network behavior. This is the primary showcase mechanism for simulation results.
 
 ### Module Dependencies
 
@@ -141,7 +145,8 @@ graph TD
 │   │   ├── node_configurator.cpp
 │   │   ├── mobility_manager.cpp
 │   │   ├── protocol_configurator.cpp
-│   │   └── application_manager.cpp
+│   │   ├── application_manager.cpp
+│   │   └── animation_manager.cpp  # NetAnim visualization (primary output)
 │   ├── exec/              # Execution module
 │   │   ├── simulation_executor.cpp
 │   │   ├── batch_executor.cpp
@@ -202,11 +207,12 @@ graph TD
 - `MobilityManager`: Sets up node positions and mobility models
 - `ProtocolConfigurator`: Configures protocol-specific parameters
 - `ApplicationManager`: Installs UDP applications
+- `AnimationManager`: Manages NetAnim visualization output (primary output mechanism)
 
 **Interactions**:
 - **Used by**: Execution Module
-- **Uses**: Configuration Module, ns-3, THz Module, Utility Module
-- **Data flow**: Configuration → Setup → Execution → Trace File
+- **Uses**: Configuration Module, ns-3, THz Module, Animation Module, Utility Module
+- **Data flow**: Configuration → Setup → Execution → Trace File + NetAnim XML
 
 **Responsibilities**:
 - Set up network topology (nodes, channel, addresses)
@@ -215,7 +221,7 @@ graph TD
 - Configure protocol-specific parameters (ADAPT, CSMA)
 - Install UDP applications (server, client with traffic generator)
 - Execute simulation and generate trace files
-- Generate NetAnim XML files (optional)
+- Generate NetAnim XML files (enabled by default, primary output)
 
 ### Execution Module
 
@@ -267,6 +273,37 @@ graph TD
 - Validate calculated metrics
 - Export metrics to JSON and CSV formats
 
+### Animation Module
+
+**Purpose**: Generate NetAnim visualization output as the primary showcase mechanism for simulation results.
+
+**Key Classes**:
+- `AnimationManager`: Manages NetAnim XML generation and configuration
+
+**Interactions**:
+- **Used by**: Simulation Core
+- **Uses**: Configuration Module, ns-3 AnimationInterface, Utility Module
+- **Data flow**: Simulation Events → NetAnim XML → Visualization
+
+**Responsibilities**:
+- Initialize NetAnim AnimationInterface with output path
+- Configure node descriptions with protocol and modulation information
+- Apply color coding to nodes based on MAC protocol (CSMA=blue, ADAPT-1=green, CSMA/CA=orange, ADAPT-3=purple)
+- Apply color coding to packets based on success/failure (green=success, red=failure)
+- Set node labels and positions for visualization
+- Enable packet metadata for detailed analysis
+- Configure animation update intervals
+- Validate NetAnim installation and provide guidance
+- Attempt automatic viewer launching when available
+- Generate NetAnim XML files by default (unless disabled with --no-animation)
+
+**NetAnim as Primary Output**:
+- All simulations generate NetAnim output by default
+- NetAnim file path displayed prominently as first output
+- System attempts to launch NetAnim viewer automatically
+- Provides immediate visual understanding of network behavior
+- Complements quantitative metrics with qualitative insights
+
 ### Utility Module
 
 **Purpose**: Provide cross-cutting concerns like logging and error handling.
@@ -304,14 +341,19 @@ graph LR
     H --> I[MobilityManager]
     I --> J[ProtocolConfigurator]
     J --> K[ApplicationManager]
-    K --> L[ns-3 Simulation]
-    L --> M[Trace File]
-    M --> N[TraceParser]
-    N --> O[MetricsCalculator]
-    O --> P[MetricsExporter]
-    P --> Q[Metrics JSON/CSV]
-    M --> R[Cache Storage]
+    K --> L[AnimationManager]
+    L --> M[ns-3 Simulation]
+    M --> N[Trace File]
+    M --> O[NetAnim XML]
+    N --> P[TraceParser]
+    P --> Q[MetricsCalculator]
+    Q --> R[MetricsExporter]
+    R --> S[Metrics JSON/CSV]
+    N --> T[Cache Storage]
+    O --> U[NetAnim Viewer]
 ```
+
+**Primary Output Flow**: NetAnim XML is generated alongside trace files and displayed prominently to users as the primary visualization output.
 
 ### Configuration Flow
 
@@ -347,15 +389,26 @@ SimulationRunner::setup()
     ├→ MobilityManager::setupClientMobility()
     ├→ ProtocolConfigurator::configureADAPT/CSMA()
     ├→ ApplicationManager::installServerApplications()
-    └→ ApplicationManager::installClientApplications()
+    ├→ ApplicationManager::installClientApplications()
+    └→ AnimationManager::initialize() [PRIMARY OUTPUT]
+        ├→ Configure node colors by protocol
+        ├→ Configure packet colors by success/failure
+        ├→ Set node descriptions and labels
+        └→ Enable packet metadata
     ↓
 SimulationRunner::run()
     ├→ ns3::Simulator::Run()
-    └→ Generate trace file
+    ├→ Generate trace file
+    └→ Generate NetAnim XML (primary output)
     ↓
 SimulationRunner::cleanup()
     └→ ns3::Simulator::Destroy()
+    ↓
+Display NetAnim file path prominently
+Attempt to launch NetAnim viewer
 ```
+
+**NetAnim Integration**: AnimationManager is initialized during setup and automatically generates visualization output during simulation execution. The NetAnim file path is displayed as the first output to users.
 
 ### Metrics Calculation Flow
 
@@ -446,7 +499,8 @@ thz namespace
 │   ├→ NodeConfigurator
 │   ├→ MobilityManager
 │   ├→ ProtocolConfigurator
-│   └→ ApplicationManager
+│   ├→ ApplicationManager
+│   └→ AnimationManager (NetAnim visualization - primary output)
 ├→ exec namespace
 │   ├→ SimulationExecutor
 │   ├→ BatchExecutor
@@ -625,6 +679,39 @@ thz namespace
 - Thread-safe (no shared state)
 - Clear ownership and lifetime
 
+### 9. NetAnim as Primary Output
+
+**Decision**: Generate NetAnim visualization by default and display prominently
+
+**Rationale**:
+- Provides immediate visual understanding of network behavior
+- Intuitive representation of packet flow and collisions
+- Protocol-specific color coding for quick identification
+- Complements quantitative metrics with qualitative insights
+- Makes simulation results more accessible to stakeholders
+
+**Trade-offs**:
+- Slightly larger output files (NetAnim XML)
+- Requires NetAnim viewer installation for viewing
+- May slow down very large simulations
+
+**Benefits**:
+- Immediate visual feedback on simulation behavior
+- Easy to identify network issues (congestion, collisions)
+- Protocol comparison through color coding
+- Timeline controls for detailed analysis
+- Enhances presentation and demonstration capabilities
+- Reduces need for complex metric interpretation
+
+**Implementation**:
+- AnimationManager integrated into SimulationRunner
+- NetAnim enabled by default in all configurations
+- CLI displays NetAnim file path as first output
+- System attempts to launch viewer automatically
+- `--no-animation` flag available for batch processing
+- Node colors: CSMA=blue, ADAPT-1=green, CSMA/CA=orange, ADAPT-3=purple
+- Packet colors: success=green, failure=red
+
 ## Extension Points
 
 ### Adding New Protocols
@@ -729,6 +816,45 @@ To add a new modulation scheme:
 6. **Add validation** in `ConfigValidator`
 
 7. **Add tests** for new modulation scheme
+
+### Customizing NetAnim Visualization
+
+To customize NetAnim visualization appearance:
+
+1. **Modify node colors** in `AnimationManager`:
+   ```cpp
+   void AnimationManager::setCustomNodeColor(uint32_t nodeId, 
+                                              uint8_t r, uint8_t g, uint8_t b) {
+       animationInterface_->UpdateNodeColor(nodeId, r, g, b);
+   }
+   ```
+
+2. **Add custom node descriptions**:
+   ```cpp
+   void AnimationManager::setCustomNodeDescription(uint32_t nodeId,
+                                                    const std::string& description) {
+       animationInterface_->UpdateNodeDescription(nodeId, description);
+   }
+   ```
+
+3. **Configure animation update interval**:
+   ```cpp
+   // In SimulationConfig
+   config.animationUpdateInterval = 0.05;  // 50ms updates
+   ```
+
+4. **Add custom packet metadata**:
+   ```cpp
+   void AnimationManager::enableCustomPacketMetadata() {
+       animationInterface_->EnablePacketMetadata(true);
+   }
+   ```
+
+5. **Customize output path**:
+   ```cpp
+   // In configuration or CLI
+   config.animationOutputPath = "custom_path/my_animation.xml";
+   ```
 
 ### Adding New Output Formats
 

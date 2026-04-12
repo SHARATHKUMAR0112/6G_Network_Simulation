@@ -14,6 +14,7 @@
 #include "src/metrics/trace_parser.h"
 #include "src/metrics/metrics_calculator.h"
 #include "src/metrics/metrics_exporter.h"
+#include "src/sim/animation_manager.h"
 
 #include <iostream>
 #include <string>
@@ -36,6 +37,8 @@ constexpr int EXIT_IO_ERROR = 3;
 // Forward declarations
 void printUsage(const std::string& programName);
 void printVersion();
+void displaySimulationResults(const thz::ExecutionResult& result);
+int executeDemoCommand();
 int runSimulation(const std::vector<std::string>& args);
 int runBatch(const std::vector<std::string>& args);
 int analyzeTrace(const std::vector<std::string>& args);
@@ -74,6 +77,8 @@ int main(int argc, char* argv[]) {
         // Handle commands
         if (command == "run") {
             return runSimulation(args);
+        } else if (command == "--demo") {
+            return executeDemoCommand();
         } else if (command == "batch") {
             return runBatch(args);
         } else if (command == "analyze") {
@@ -109,6 +114,7 @@ void printUsage(const std::string& programName) {
     
     std::cout << "Commands:\n";
     std::cout << "  run                 Execute a single simulation\n";
+    std::cout << "  --demo              Run quick demonstration with NetAnim visualization\n";
     std::cout << "  batch               Execute multiple simulations from directory\n";
     std::cout << "  analyze             Analyze trace file and calculate metrics\n";
     std::cout << "  cache               Manage result cache\n";
@@ -127,7 +133,8 @@ void printUsage(const std::string& programName) {
     std::cout << "  --duration <T>      Simulation duration in seconds\n";
     std::cout << "  --output <dir>      Output directory for trace files\n";
     std::cout << "  --verbose           Enable verbose logging to console\n";
-    std::cout << "  --animation         Enable NetAnim XML generation\n\n";
+    std::cout << "  --animation         Enable NetAnim XML generation (default: enabled)\n";
+    std::cout << "  --no-animation      Disable NetAnim XML generation\n\n";
     
     std::cout << "Batch Command Options:\n";
     std::cout << "  --batch <dir>       Directory containing configuration files\n";
@@ -146,6 +153,8 @@ void printUsage(const std::string& programName) {
     std::cout << "  cache invalidate <hash>  Invalidate specific cache entry\n\n";
     
     std::cout << "Examples:\n";
+    std::cout << "  # Run quick demo with visualization\n";
+    std::cout << "  " << programName << " --demo\n\n";
     std::cout << "  # Run simulation from config file\n";
     std::cout << "  " << programName << " run --config configs/nanoscale.json\n\n";
     std::cout << "  # Run simulation with inline parameters\n";
@@ -163,6 +172,99 @@ void printVersion() {
     std::cout << "Version: 1.0.0\n";
     std::cout << "Build: " << __DATE__ << " " << __TIME__ << "\n";
     std::cout << "C++ Standard: C++" << __cplusplus << "\n";
+}
+
+void displaySimulationResults(const thz::ExecutionResult& result) {
+    std::cout << "\n";
+    std::cout << "========================================\n";
+    std::cout << "Simulation Complete\n";
+    std::cout << "========================================\n\n";
+    
+    // NetAnim output FIRST and PROMINENT
+    if (result.hasAnimation) {
+        std::cout << "📊 VISUALIZATION OUTPUT:\n";
+        std::cout << "   NetAnim File: " << result.animationFilePath << "\n\n";
+        std::cout << "   View with: netanim " << result.animationFilePath << "\n";
+        
+        // Attempt automatic launch
+        if (thz::sim::AnimationManager::isNetAnimInstalled()) {
+            std::cout << "   Attempting to launch NetAnim viewer...\n";
+            if (thz::sim::AnimationManager::launchViewer(result.animationFilePath)) {
+                std::cout << "   ✓ NetAnim viewer launched\n";
+            } else {
+                std::cout << "   ⚠ Failed to launch NetAnim viewer\n";
+            }
+        } else {
+            std::cout << "   ⚠ NetAnim viewer not found\n";
+            std::cout << "   Install with: " << thz::sim::AnimationManager::getInstallInstructions() << "\n";
+        }
+        std::cout << "\n";
+    } else {
+        // Check if animation was requested but failed
+        // This would be indicated by the result not having animation but the config having it enabled
+        // For now, we'll display a generic message if no animation is present
+        std::cout << "⚠ VISUALIZATION OUTPUT:\n";
+        std::cout << "   No NetAnim animation file was generated.\n";
+        std::cout << "   Animation may have been disabled or failed during generation.\n";
+        std::cout << "   Check the log file for details.\n\n";
+    }
+    
+    // Other outputs follow
+    std::cout << "📁 Data Files:\n";
+    std::cout << "   Trace File: " << result.traceFilePath << "\n";
+    std::cout << "   Execution Time: " << result.executionTime << " seconds\n";
+    std::cout << "   Config Hash: " << result.configHash << "\n";
+    std::cout << "\n========================================\n";
+}
+
+int executeDemoCommand() {
+    try {
+        std::cout << "Running demonstration simulation...\n";
+        std::cout << "This will showcase NetAnim visualization capabilities.\n\n";
+        
+        // Create a small, fast demo configuration
+        thz::config::SimulationConfig demoConfig;
+        demoConfig.setNodeCount(5);
+        demoConfig.setPacketSize(512);
+        demoConfig.setInterArrivalTime(0.05);
+        demoConfig.setSimulationDuration(10.0);  // 10 seconds
+        demoConfig.setProtocol(thz::MACProtocol::ADAPT_1);
+        demoConfig.setModulation(thz::ModulationScheme::QPSK);
+        demoConfig.setEnableAnimation(true);
+        demoConfig.setAnimationOutputPath("demo_animation.xml");
+        
+        // Validate configuration
+        demoConfig.validate();
+        
+        // Set up executor
+        thz::exec::SimulationExecutor executor;
+        executor.setOutputDirectory("./results");
+        
+        // Execute simulation
+        auto& logger = thz::util::Logger::getInstance();
+        logger.info("CLI", "Executing demo simulation...");
+        
+        thz::ExecutionResult result = executor.execute(demoConfig);
+        
+        // Display results with emphasis on NetAnim
+        if (result.status == thz::ExecutionStatus::COMPLETED) {
+            displaySimulationResults(result);
+            return EXIT_SUCCESS_CODE;
+        } else {
+            std::cerr << "\nDemo simulation failed: " << result.errorMessage << "\n";
+            return EXIT_SIMULATION_ERROR;
+        }
+        
+    } catch (const thz::util::ConfigurationError& e) {
+        std::cerr << "Configuration Error: " << e.what() << std::endl;
+        return EXIT_CONFIG_ERROR;
+    } catch (const thz::util::SimulationError& e) {
+        std::cerr << "Simulation Error: " << e.what() << std::endl;
+        return EXIT_SIMULATION_ERROR;
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << std::endl;
+        return EXIT_SIMULATION_ERROR;
+    }
 }
 
 int runSimulation(const std::vector<std::string>& args) {
@@ -215,6 +317,9 @@ int runSimulation(const std::vector<std::string>& args) {
         }
         if (hasFlag(args, "--animation")) {
             config.setEnableAnimation(true);
+        }
+        if (hasFlag(args, "--no-animation")) {
+            config.setEnableAnimation(false);
         }
         
         // Handle protocol parameter
@@ -280,13 +385,10 @@ int runSimulation(const std::vector<std::string>& args) {
         logger.info("CLI", "Executing simulation...");
         thz::ExecutionResult result = executor.execute(config);
         
-        // Report results
+        // Report results using new display function
         if (result.status == thz::ExecutionStatus::COMPLETED) {
             logger.info("CLI", "Simulation completed successfully");
-            std::cout << "\nSimulation completed successfully!\n";
-            std::cout << "Trace file: " << result.traceFilePath << "\n";
-            std::cout << "Execution time: " << result.executionTime << " seconds\n";
-            std::cout << "Config hash: " << result.configHash << "\n";
+            displaySimulationResults(result);
             return EXIT_SUCCESS_CODE;
         } else {
             logger.error("CLI", "Simulation failed: " + result.errorMessage);
@@ -393,6 +495,9 @@ int runBatch(const std::vector<std::string>& args) {
             results = batchExecutor.executeSequential(configs);
         }
         
+        // Generate summary animation if animations were created
+        std::string summaryPath = batchExecutor.generateSummaryAnimation(results);
+        
         // Print summary
         auto summary = batchExecutor.getSummary();
         std::cout << "\n\n=== Batch Execution Summary ===\n";
@@ -402,6 +507,47 @@ int runBatch(const std::vector<std::string>& args) {
         std::cout << "Cached: " << summary.cached << "\n";
         std::cout << "Total time: " << summary.totalTime << " seconds\n";
         std::cout << "Average time: " << summary.averageTime << " seconds per simulation\n";
+        
+        // Display NetAnim summary prominently if generated
+        if (!summaryPath.empty()) {
+            std::cout << "\n";
+            std::cout << "========================================\n";
+            std::cout << "📊 BATCH SUMMARY ANIMATION:\n";
+            std::cout << "========================================\n";
+            std::cout << "Summary File: " << summaryPath << "\n";
+            std::cout << "\n";
+            std::cout << "Individual Animation Files:\n";
+            
+            int animIndex = 1;
+            for (const auto& pair : results) {
+                const auto& result = pair.second;
+                if (result.hasAnimation && !result.animationFilePath.empty()) {
+                    std::cout << "  " << animIndex << ". " << result.animationFilePath << "\n";
+                    animIndex++;
+                }
+            }
+            
+            std::cout << "\n";
+            std::cout << "View with: netanim <animation_file>\n";
+            std::cout << "\n";
+            
+            // Attempt to launch viewer if NetAnim is installed
+            if (thz::sim::AnimationManager::isNetAnimInstalled()) {
+                std::cout << "NetAnim viewer detected.\n";
+                std::cout << "To view animations, run:\n";
+                for (const auto& pair : results) {
+                    const auto& result = pair.second;
+                    if (result.hasAnimation && !result.animationFilePath.empty()) {
+                        std::cout << "  netanim " << result.animationFilePath << "\n";
+                    }
+                }
+            } else {
+                std::cout << "⚠ NetAnim viewer not found\n";
+                std::cout << "Install with: " << thz::sim::AnimationManager::getInstallInstructions() << "\n";
+            }
+            
+            std::cout << "========================================\n";
+        }
         
         if (summary.failed > 0) {
             return EXIT_SIMULATION_ERROR;

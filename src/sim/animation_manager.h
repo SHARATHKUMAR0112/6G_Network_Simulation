@@ -133,6 +133,25 @@ public:
      */
     static bool launchViewer(const std::string& animationFile);
     
+    /**
+     * @brief Validate NetAnim animation file
+     * 
+     * Checks if the animation file exists, is readable, and is well-formed XML
+     * with required NetAnim elements (topology, nodes, packets).
+     * 
+     * @param filepath Path to NetAnim XML file to validate
+     * @return Validation result with descriptive error messages
+     */
+    struct ValidationResult {
+        bool isValid;
+        std::string errorMessage;
+        
+        ValidationResult(bool valid = true, const std::string& error = "")
+            : isValid(valid), errorMessage(error) {}
+    };
+    
+    static ValidationResult validateAnimationFile(const std::string& filepath);
+    
 private:
     config::SimulationConfig config_;
     ns3::Ptr<ns3::AnimationInterface> animationInterface_;

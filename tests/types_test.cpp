@@ -187,13 +187,17 @@ TEST(TypesTest, ExecutionResultStructure) {
     ExecutionResult result;
     result.status = ExecutionStatus::COMPLETED;
     result.traceFilePath = "/path/to/trace.txt";
+    result.animationFilePath = "/path/to/animation.xml";
     result.errorMessage = "";
     result.executionTime = 123.45;
     result.configHash = "abc123";
+    result.hasAnimation = true;
     
     EXPECT_EQ(result.status, ExecutionStatus::COMPLETED);
     EXPECT_EQ(result.traceFilePath, "/path/to/trace.txt");
+    EXPECT_EQ(result.animationFilePath, "/path/to/animation.xml");
     EXPECT_EQ(result.errorMessage, "");
     EXPECT_DOUBLE_EQ(result.executionTime, 123.45);
     EXPECT_EQ(result.configHash, "abc123");
+    EXPECT_TRUE(result.hasAnimation);
 }

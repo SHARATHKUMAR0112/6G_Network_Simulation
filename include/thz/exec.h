@@ -384,6 +384,30 @@ public:
      */
     void setCacheEnabled(bool enabled) { useCache_ = enabled; }
     
+    /**
+     * @brief Generate summary animation report for batch execution
+     * 
+     * Creates a summary report listing all animation files generated
+     * during batch execution. Returns the path to the summary file.
+     * 
+     * @param results Map of config hash to ExecutionResult
+     * @return Path to summary report file, or empty string if no animations
+     */
+    std::string generateSummaryAnimation(
+        const std::map<std::string, ExecutionResult>& results);
+    
+    /**
+     * @brief Check if summary animation should be generated
+     * 
+     * Returns true if at least one simulation in the batch generated
+     * an animation file.
+     * 
+     * @param results Map of config hash to ExecutionResult
+     * @return true if summary should be generated
+     */
+    bool shouldGenerateSummary(
+        const std::map<std::string, ExecutionResult>& results) const;
+    
 private:
     bool useCache_;
     std::string outputDirectory_;

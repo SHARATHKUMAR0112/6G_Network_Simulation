@@ -298,27 +298,41 @@ void SimulationRunner::setup() {
         util::Logger::getInstance().info("SimulationRunner", 
                                         "Step 7: Configuring NetAnim animation");
         
-        // Generate animation file path
-        animationFilePath_ = generateAnimationFilePath();
-        
-        // Initialize animation with output path
-        animationManager_->initialize(animationFilePath_);
-        
-        // Configure nodes for animation
-        animationManager_->configureNodes(networkBuilder_->getServerNodes(), 
-                                         networkBuilder_->getClientNodes());
-        
-        // Enable packet metadata
-        animationManager_->enablePacketMetadata();
-        
-        // Set update interval
-        animationManager_->setUpdateInterval(config_.getAnimationUpdateInterval());
-        
-        // Mark that animation output will be generated
-        hasAnimationOutput_ = true;
-        
-        util::Logger::getInstance().info("SimulationRunner", 
-                                        "NetAnim animation configured: " + animationFilePath_);
+        try {
+            // Generate animation file path
+            animationFilePath_ = generateAnimationFilePath();
+            
+            // Initialize animation with output path
+            animationManager_->initialize(animationFilePath_);
+            
+            // Configure nodes for animation
+            animationManager_->configureNodes(networkBuilder_->getServerNodes(), 
+                                             networkBuilder_->getClientNodes());
+            
+            // Enable packet metadata
+            animationManager_->enablePacketMetadata();
+            
+            // Set update interval
+            animationManager_->setUpdateInterval(config_.getAnimationUpdateInterval());
+            
+            // Mark that animation output will be generated
+            hasAnimationOutput_ = true;
+            
+            util::Logger::getInstance().info("SimulationRunner", 
+                                            "NetAnim animation configured: " + animationFilePath_);
+        } catch (const std::exception& e) {
+            // Log error but allow simulation to continue
+            util::Logger::getInstance().error("SimulationRunner", 
+                                             "Failed to configure NetAnim animation: " + std::string(e.what()));
+            util::Logger::getInstance().warning("SimulationRunner", 
+                                               "Simulation will continue without animation output");
+            
+            // Mark that animation failed
+            hasAnimationOutput_ = false;
+            animationFilePath_ = "";
+            
+            // Don't throw - allow simulation to proceed without animation
+        }
     }
     
     util::Logger::getInstance().info("SimulationRunner", 
@@ -441,9 +455,15 @@ void SimulationRunner::cleanup() {
     
     // Finalize animation if it was enabled
     if (config_.getEnableAnimation() && animationManager_) {
-        animationManager_->finalize();
-        util::Logger::getInstance().info("SimulationRunner", 
-                                        "Animation finalized");
+        try {
+            animationManager_->finalize();
+            util::Logger::getInstance().info("SimulationRunner", 
+                                            "Animation finalized");
+        } catch (const std::exception& e) {
+            // Log error but continue cleanup
+            util::Logger::getInstance().warning("SimulationRunner", 
+                                               "Error during animation finalization: " + std::string(e.what()));
+        }
     }
     
     // Destroy all simulation objects

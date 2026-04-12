@@ -7,6 +7,8 @@
 #include <iomanip>
 #include <sstream>
 #include <algorithm>
+#include <fstream>
+#include <ctime>
 
 namespace thz {
 namespace exec {
@@ -345,3 +347,116 @@ void BatchExecutor::reportProgress(int currentIndex, int totalCount,
 
 } // namespace exec
 } // namespace thz
+
+std::string BatchExecutor::generateSummaryAnimation(
+    const std::map<std::string, ExecutionResult>& results) {
+    
+    auto& logger = util::Logger::getInstance();
+    
+    // Check if there are any animations to summarize
+    if (!shouldGenerateSummary(results)) {
+        logger.info("BatchExecutor", "No animations generated in batch, skipping summary");
+        return "";
+    }
+    
+    // Generate timestamp for summary file
+    auto now = std::chrono::system_clock::now();
+    auto time_t_now = std::chrono::system_clock::to_time_t(now);
+    std::tm tm_now;
+    
+    #ifdef _WIN32
+        localtime_s(&tm_now, &time_t_now);
+    #else
+        localtime_r(&time_t_now, &tm_now);
+    #endif
+    
+    std::ostringstream timestamp;
+    timestamp << std::put_time(&tm_now, "%Y%m%d_%H%M%S");
+    
+    // Create summary file path
+    std::string summaryPath = outputDirectory_ + "/batch_summary_" + timestamp.str() + ".txt";
+    
+    // Open summary file
+    std::ofstream summaryFile(summaryPath);
+    if (!summaryFile.is_open()) {
+        logger.error("BatchExecutor", "Failed to create summary file: " + summaryPath);
+        return "";
+    }
+    
+    // Write summary header
+    summaryFile << "========================================\n";
+    summaryFile << "Batch Execution NetAnim Summary\n";
+    summaryFile << "========================================\n";
+    summaryFile << "Generated: " << std::put_time(&tm_now, "%Y-%m-%d %H:%M:%S") << "\n";
+    summaryFile << "Total Simulations: " << results.size() << "\n";
+    summaryFile << "\n";
+    
+    // Count animations
+    int animationCount = 0;
+    for (const auto& pair : results) {
+        if (pair.second.hasAnimation && !pair.second.animationFilePath.empty()) {
+            animationCount++;
+        }
+    }
+    
+    summaryFile << "Animations Generated: " << animationCount << "\n";
+    summaryFile << "========================================\n\n";
+    
+    // List all animation files
+    summaryFile << "Individual Animation Files:\n";
+    summaryFile << "----------------------------\n";
+    
+    int index = 1;
+    for (const auto& pair : results) {
+        const auto& result = pair.second;
+        
+        if (result.hasAnimation && !result.animationFilePath.empty()) {
+            summaryFile << index << ". " << result.animationFilePath << "\n";
+            summaryFile << "   Config Hash: " << result.configHash << "\n";
+            summaryFile << "   Status: " << toString(result.status) << "\n";
+            summaryFile << "   Execution Time: " << std::fixed << std::setprecision(2) 
+                       << result.executionTime << " seconds\n";
+            summaryFile << "\n";
+            index++;
+        }
+    }
+    
+    // Add viewing instructions
+    summaryFile << "\n========================================\n";
+    summaryFile << "Viewing Instructions:\n";
+    summaryFile << "========================================\n";
+    summaryFile << "\n";
+    summaryFile << "To view individual animations:\n";
+    summaryFile << "  netanim <animation_file_path>\n";
+    summaryFile << "\n";
+    summaryFile << "To view all animations sequentially:\n";
+    
+    for (const auto& pair : results) {
+        const auto& result = pair.second;
+        if (result.hasAnimation && !result.animationFilePath.empty()) {
+            summaryFile << "  netanim " << result.animationFilePath << "\n";
+        }
+    }
+    
+    summaryFile << "\n";
+    summaryFile << "========================================\n";
+    
+    summaryFile.close();
+    
+    logger.info("BatchExecutor", "Batch summary generated: " + summaryPath);
+    
+    return summaryPath;
+}
+
+bool BatchExecutor::shouldGenerateSummary(
+    const std::map<std::string, ExecutionResult>& results) const {
+    
+    // Check if at least one simulation generated an animation
+    for (const auto& pair : results) {
+        if (pair.second.hasAnimation && !pair.second.animationFilePath.empty()) {
+            return true;
+        }
+    }
+    
+    return false;
+}

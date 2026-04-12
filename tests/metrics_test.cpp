@@ -134,9 +134,11 @@ TEST(MetricsTest, ExecutionResultDefaultConstructor) {
     
     EXPECT_EQ(result.status, ExecutionStatus::PENDING);
     EXPECT_TRUE(result.traceFilePath.empty());
+    EXPECT_TRUE(result.animationFilePath.empty());
     EXPECT_TRUE(result.errorMessage.empty());
     EXPECT_DOUBLE_EQ(result.executionTime, 0.0);
     EXPECT_TRUE(result.configHash.empty());
+    EXPECT_FALSE(result.hasAnimation);
 }
 
 TEST(MetricsTest, ExecutionResultParameterizedConstructor) {
@@ -153,6 +155,7 @@ TEST(MetricsTest, ExecutionResultParameterizedConstructor) {
     EXPECT_TRUE(result.errorMessage.empty());
     EXPECT_DOUBLE_EQ(result.executionTime, 45.5);
     EXPECT_EQ(result.configHash, "abc123def456");
+    EXPECT_FALSE(result.hasAnimation);  // Default constructor doesn't set animation
 }
 
 TEST(MetricsTest, ExecutionResultWithError) {
@@ -169,6 +172,27 @@ TEST(MetricsTest, ExecutionResultWithError) {
     EXPECT_EQ(result.errorMessage, "Simulation crashed: out of memory");
     EXPECT_DOUBLE_EQ(result.executionTime, 10.2);
     EXPECT_EQ(result.configHash, "xyz789");
+    EXPECT_FALSE(result.hasAnimation);
+}
+
+TEST(MetricsTest, ExecutionResultWithAnimation) {
+    ExecutionResult result(
+        ExecutionStatus::COMPLETED,
+        "/path/to/trace.txt",
+        "/path/to/animation.xml",
+        "",
+        45.5,
+        "abc123def456",
+        true
+    );
+    
+    EXPECT_EQ(result.status, ExecutionStatus::COMPLETED);
+    EXPECT_EQ(result.traceFilePath, "/path/to/trace.txt");
+    EXPECT_EQ(result.animationFilePath, "/path/to/animation.xml");
+    EXPECT_TRUE(result.errorMessage.empty());
+    EXPECT_DOUBLE_EQ(result.executionTime, 45.5);
+    EXPECT_EQ(result.configHash, "abc123def456");
+    EXPECT_TRUE(result.hasAnimation);
 }
 
 // Test that structures can be copied

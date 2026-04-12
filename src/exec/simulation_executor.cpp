@@ -122,6 +122,13 @@ ExecutionResult SimulationExecutor::execute(const config::SimulationConfig& conf
         result.traceFilePath = runner.getTraceFilePath();
         logger.info("SimulationExecutor", "Trace file generated: " + result.traceFilePath);
         
+        // Get animation file path if animation was enabled
+        result.animationFilePath = runner.getAnimationFilePath();
+        result.hasAnimation = runner.hasAnimationOutput();
+        if (result.hasAnimation) {
+            logger.info("SimulationExecutor", "Animation file generated: " + result.animationFilePath);
+        }
+        
         // Mark as completed
         result.status = ExecutionStatus::COMPLETED;
         result.errorMessage = "";
@@ -235,6 +242,8 @@ void SimulationExecutor::executeWithErrorHandling(sim::SimulationRunner& runner,
         runner.cleanup();
         
         result.traceFilePath = runner.getTraceFilePath();
+        result.animationFilePath = runner.getAnimationFilePath();
+        result.hasAnimation = runner.hasAnimationOutput();
         result.status = ExecutionStatus::COMPLETED;
         result.errorMessage = "";
         

@@ -1,293 +1,192 @@
-# 6G THz Network Simulation - C++ Modular Architecture
+# 6G THz Network Simulation
 
-A modular, industrial-grade C++ simulation system for 6G THz network research, built on ns-3 with custom THz modules. This project refactors the monolithic simulation into clean, maintainable components while preserving all simulation capabilities including ADAPT protocols, various modulation schemes, and comprehensive metrics analysis.
+A modular C++ simulation framework for 6G Terahertz (THz) band wireless networks built on ns-3.
 
-## Features
+## Quick Start (Windows)
 
-- **Modular Architecture**: Separate concerns into independent, testable modules (Configuration, Execution, Metrics, Visualization)
-- **High Performance**: C++ core for maximum simulation performance
-- **Flexible Configuration**: JSON/YAML configuration files with validation
-- **Comprehensive Metrics**: Throughput, latency, jitter, PDR, QoS, spectral efficiency
-- **Batch Execution**: Run multiple simulations with parallel execution support
-- **Result Caching**: Avoid re-running expensive simulations
-- **Property-Based Testing**: Comprehensive correctness validation
-- **NetAnim Support**: Visualize network topology and packet flow
+```powershell
+.\quick_start.ps1
+```
+
+This will check your environment, build the project if needed, and run a configuration demo.
 
 ## Requirements
 
-### Required Dependencies
+- **Windows 10/11** with WSL2 (Windows Subsystem for Linux)
+- **ns-3 Network Simulator** (for full simulation features)
+- **Build tools**: GCC 7+, CMake 3.15+
+- **Optional**: nlohmann/json, yaml-cpp, Google Test
 
-- **C++ Compiler**: GCC 7+ or Clang 6+ with C++17 support
-- **CMake**: Version 3.15 or higher
-- **ns-3**: Network simulator (version 3.30 or higher recommended)
-- **THz Module**: Custom ns-3 THz module (should be in `ThZ_module/thz/`)
+## Available Commands
 
-### Optional Dependencies
+| Command | Description |
+|---------|-------------|
+| `.\quick_start.ps1` | One-command setup and demo |
+| `.\build_project.ps1` | Build or rebuild the project |
+| `.\run_config_demo.ps1` | Run configuration module demo |
+| `.\run_simulation.ps1` | Run a simulation with config file |
+| `.\run_tests.ps1` | Run the test suite |
 
-- **nlohmann/json**: For JSON configuration file support
-- **yaml-cpp**: For YAML configuration file support
-- **Google Test**: For unit and property-based testing
-- **Doxygen**: For API documentation generation
-- **pybind11**: For Python bindings (optional)
-- **Python 3.7+**: For visualization module (optional)
-  - matplotlib
-  - numpy
-  - pandas
-
-## Installation
-
-### Ubuntu/WSL2 (Recommended)
-
-**Note**: This project is designed to run in WSL2 (Windows Subsystem for Linux 2) with Ubuntu. If you haven't set up WSL2 yet, follow the [official WSL installation guide](https://docs.microsoft.com/en-us/windows/wsl/install).
-
-1. **Open WSL2 terminal** (from Windows, run `wsl` in PowerShell or Command Prompt)
-
-2. **Install system dependencies**:
-
-```bash
-sudo apt update
-sudo apt install -y build-essential cmake git
-sudo apt install -y nlohmann-json3-dev libyaml-cpp-dev
-sudo apt install -y libgtest-dev doxygen
-```
-
-2. **Install ns-3** (if not already installed):
-
-```bash
-# Download ns-3
-cd ~
-wget https://www.nsnam.org/releases/ns-allinone-3.38.tar.bz2
-tar xjf ns-allinone-3.38.tar.bz2
-cd ns-allinone-3.38/ns-3.38
-
-# Configure and build
-./ns3 configure --enable-examples --enable-tests
-./ns3 build
-```
-
-3. **Set up THz module**:
-
-Ensure the THz module is present in `ThZ_module/thz/` directory relative to this project.
-
-4. **Build the project**:
-
-```bash
-# Navigate to project directory (in WSL)
-cd /mnt/host/f/Agent_Projects/6G_Network_Sim  # Adjust path as needed
-
-# Create build directory
-mkdir build
-cd build
-
-# Configure with CMake
-cmake ..
-
-# Build
-make -j$(nproc)
-
-# Run tests (if Google Test is installed)
-ctest --output-on-failure
-```
-
-### Verification
-
-To verify the build system is correctly configured:
-
-1. **Check CMake configuration output**: Look for confirmation that ns-3, THz module, and dependencies are found
-2. **Verify compilation**: The project should compile without errors (note: actual source files will be added in subsequent tasks)
-3. **Run placeholder test**: If Google Test is installed, run `ctest` to verify test framework integration
-
-Expected CMake output should show:
-```
--- Found ns-3 include directory: [path]
--- Found ns-3 core library: [path]
--- Found THz module in ThZ_module/thz
--- Found nlohmann/json: [path]
--- Found yaml-cpp: [path]
--- Found Google Test
-```
-
-### Custom ns-3 Location
-
-If ns-3 is installed in a non-standard location, set the `NS3_DIR` variable:
-
-```bash
-cmake -DNS3_DIR=/path/to/ns3/installation ..
-```
-
-## Build Options
-
-- **Debug build**: `cmake -DCMAKE_BUILD_TYPE=Debug ..`
-- **Release build**: `cmake -DCMAKE_BUILD_TYPE=Release ..` (default)
-- **Generate documentation**: `make docs` (requires Doxygen)
+Add `-Help` to any command for usage information.
 
 ## Project Structure
 
 ```
-6g-thz-simulation/
-├── CMakeLists.txt          # Build configuration
-├── README.md               # This file
+6G_Network_Sim/
 ├── src/                    # Source code
-│   ├── config/            # Configuration module
+│   ├── config/            # Configuration management
 │   ├── sim/               # Simulation core
-│   ├── exec/              # Execution module
-│   ├── metrics/           # Metrics module
-│   ├── util/              # Utilities (logging, exceptions)
-│   └── main.cpp           # CLI application
-├── include/               # Public headers
-│   └── thz/
+│   ├── metrics/           # Metrics calculation
+│   ├── exec/              # Execution engine
+│   └── util/              # Utilities (logging, exceptions)
+├── include/thz/           # Public headers
 ├── tests/                 # Test suite
-│   ├── unit/             # Unit tests
-│   ├── property/         # Property-based tests
-│   └── integration/      # Integration tests
-├── configs/              # Configuration files
-├── docs/                 # Documentation
-└── ThZ_module/           # THz ns-3 module
-    └── thz/
+├── configs/               # Configuration files
+│   ├── nanoscale.json
+│   ├── macroscale.yaml
+│   └── high_density.json
+├── docs/                  # Documentation
+├── python/                # Python bindings
+└── scripts/               # Build and utility scripts
 ```
 
-## Quick Start
+## Features
 
-### Running a Simple Simulation
+- **Modular Architecture**: Clean separation of concerns (config, simulation, metrics, execution)
+- **Flexible Configuration**: JSON/YAML support with validation and templates
+- **Comprehensive Metrics**: Throughput, latency, jitter, PDR, QoS, spectral efficiency
+- **Batch Execution**: Run multiple simulations in parallel
+- **Result Caching**: Avoid re-running identical simulations
+- **Python Bindings**: Use the simulation from Python
+- **Visualization**: matplotlib-based visualization tools
 
-```bash
-# Run with default parameters
-./thz-sim run
+## Simulation Scenarios
 
-# Run with custom parameters
-./thz-sim run --nodes 10 --packet-size 1024 --protocol ADAPT-1
+The project includes pre-configured scenarios:
 
-# Run from configuration file
-./thz-sim run --config configs/nanoscale.json
-```
-
-### Batch Execution
-
-```bash
-# Run multiple configurations
-./thz-sim batch --config-dir configs/
-
-# Run with parallel execution
-./thz-sim batch --config-dir configs/ --parallel --threads 4
-```
-
-### Analyzing Results
-
-```bash
-# Analyze trace file
-./thz-sim analyze --trace results/trace_12345.txt --output metrics.json
-
-# Export to CSV
-./thz-sim analyze --trace results/trace_12345.txt --output metrics.csv --format csv
-```
-
-## Configuration
-
-Configuration files can be in JSON or YAML format. Example JSON configuration:
-
-```json
-{
-  "nodeCount": 10,
-  "packetSize": 1024,
-  "interArrivalTime": 0.01,
-  "protocol": "ADAPT-1",
-  "modulation": "QPSK",
-  "antennaType": "DIRECTIONAL",
-  "simulationDuration": 10.0,
-  "randomSeed": 42
-}
-```
-
-### Configuration Templates
-
-Pre-defined templates are available:
-- **Nanoscale**: Short range, high density scenarios
-- **Macroscale**: Long range, moderate density scenarios
-- **High-density**: Many nodes, moderate range scenarios
-
-## Testing
-
-The project includes comprehensive testing:
-
-```bash
-# Run all tests
-ctest --output-on-failure
-
-# Run specific test suite
-./tests/unit/config_test
-./tests/property/metrics_properties_test
-
-# Run with verbose output
-ctest -V
-```
-
-### Test Coverage
-
-- **Unit Tests**: Specific examples and edge cases
-- **Property Tests**: Universal correctness properties (100+ iterations each)
-- **Integration Tests**: End-to-end workflows
-
-Target: Minimum 70% code coverage
+- **Nanoscale**: 20 nodes, short range, high data rate (QAM-64)
+- **Macroscale**: 10 nodes, long range, moderate data rate (QPSK)
+- **High-Density**: 50 nodes, dense deployment, CSMA/CA
 
 ## Documentation
 
-Generate API documentation:
+- [Windows Quick Start Guide](WINDOWS_QUICK_START.md) - Detailed Windows setup
+- [Build Instructions](docs/BUILD.md) - Comprehensive build guide
+- [User Guide](docs/USER_GUIDE.md) - How to use the simulation
+- [CLI Usage](docs/CLI_USAGE.md) - Command-line interface reference
+- [Architecture](docs/ARCHITECTURE.md) - System design and architecture
+- [Tutorial](docs/TUTORIAL.md) - Step-by-step tutorial
 
-```bash
-make docs
+## Example Usage
+
+### Run Configuration Demo
+```powershell
+.\run_config_demo.ps1
 ```
 
-Documentation will be generated in `docs/html/`. Open `docs/html/index.html` in a browser.
+### Run a Simulation
+```powershell
+# Run with default config (nanoscale)
+.\run_simulation.ps1
+
+# Run with specific config
+.\run_simulation.ps1 -Config configs/macroscale.yaml
+
+# Run with verbose output
+.\run_simulation.ps1 -Config configs/high_density.json -Verbose
+```
+
+### Run Tests
+```powershell
+# Run all tests
+.\run_tests.ps1
+
+# Run specific test
+.\run_tests.ps1 -TestName config_test
+
+# Run with verbose output
+.\run_tests.ps1 -Verbose
+```
+
+### Build Project
+```powershell
+# Default build (Release mode)
+.\build_project.ps1
+
+# Debug build
+.\build_project.ps1 -BuildType Debug
+
+# Clean build
+.\build_project.ps1 -Clean
+```
+
+## Supported Protocols
+
+- **CSMA**: Carrier Sense Multiple Access
+- **ADAPT-1**: Adaptive MAC protocol variant 1
+- **CSMA/CA**: CSMA with Collision Avoidance
+- **ADAPT-3**: Adaptive MAC protocol variant 3
+
+## Supported Modulation Schemes
+
+- **BPSK**: Binary Phase Shift Keying
+- **QPSK**: Quadrature Phase Shift Keying
+- **8PSK**: 8-Phase Shift Keying
+- **16QAM**: 16-Quadrature Amplitude Modulation
+- **64QAM**: 64-Quadrature Amplitude Modulation
+
+## Project Status
+
+- ✅ Configuration Module - Fully functional
+- ✅ Metrics Module - Fully functional
+- ✅ Core Data Structures - Complete
+- ✅ Exception Handling - Complete
+- ⚠️ Simulation Core - Implemented (requires ns-3 for testing)
+- ⚠️ Execution Module - Implemented (requires ns-3 for testing)
+- ✅ Python Bindings - Implemented
+- ✅ Visualization - Implemented
+
+See [Project Verification Report](docs/PROJECT_VERIFICATION_REPORT.md) for detailed status.
 
 ## Troubleshooting
 
-### ns-3 Not Found
-
-If CMake cannot find ns-3:
-1. Ensure ns-3 is installed and built
-2. Set `NS3_DIR` environment variable or CMake variable
-3. Check that ns-3 headers are in a standard location
-
-### THz Module Not Found
-
-Ensure the THz module is in `ThZ_module/thz/` relative to the project root.
-
-### Missing Dependencies
-
-Install missing dependencies:
-```bash
-# Ubuntu/Debian
-sudo apt install nlohmann-json3-dev libyaml-cpp-dev libgtest-dev
-
-# Or build from source if not available in package manager
+### WSL Not Available
+```powershell
+# Install WSL (as Administrator)
+wsl --install
+# Restart computer
 ```
 
-### Build Errors
+### Script Execution Disabled
+```powershell
+# Enable script execution (as Administrator)
+Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
 
-1. Ensure C++17 compiler support
-2. Check CMake version (3.15+)
-3. Verify all dependencies are installed
-4. Try a clean build: `rm -rf build && mkdir build && cd build && cmake ..`
+### Missing Dependencies
+```bash
+# In WSL terminal
+sudo apt update
+sudo apt install -y build-essential cmake nlohmann-json3-dev libyaml-cpp-dev libgtest-dev
+```
+
+### ns-3 Not Installed
+The configuration and metrics modules work without ns-3. For full simulation features, see [Build Instructions](docs/BUILD.md) for ns-3 installation.
 
 ## Contributing
 
-This project follows SOLID principles and clean code practices:
-- PascalCase for classes
-- camelCase for methods
-- snake_case for variables
-- Maximum function length: 50 lines
-- Maximum class size: 500 lines
-- Use smart pointers (no raw pointers)
-- Const correctness throughout
+This project follows a modular architecture with clear separation of concerns. See [Architecture Documentation](docs/ARCHITECTURE.md) for design details.
 
 ## License
 
-[Specify license here]
+[Add license information here]
+
+## References
+
+- [ns-3 Network Simulator](https://www.nsnam.org/)
+- [THz Band Communication](https://en.wikipedia.org/wiki/Terahertz_radiation)
+- [6G Wireless Systems](https://en.wikipedia.org/wiki/6G_(network))
 
 ## Contact
 
-[Specify contact information here]
-
-## Acknowledgments
-
-Built on ns-3 network simulator with custom THz modules for 6G network research.
+[Add contact information here]

@@ -126,9 +126,11 @@ struct MetricsResult {
 struct ExecutionResult {
     ExecutionStatus status = ExecutionStatus::PENDING;
     std::string traceFilePath;
+    std::string animationFilePath;  // NetAnim XML file path
     std::string errorMessage;
     double executionTime = 0.0;  // seconds
     std::string configHash;
+    bool hasAnimation = false;  // true if NetAnim output was generated
     
     // Default constructor
     ExecutionResult() = default;
@@ -137,7 +139,13 @@ struct ExecutionResult {
     ExecutionResult(ExecutionStatus st, const std::string& tracePath, const std::string& errMsg,
                     double execTime, const std::string& hash)
         : status(st), traceFilePath(tracePath), errorMessage(errMsg), 
-          executionTime(execTime), configHash(hash) {}
+          executionTime(execTime), configHash(hash), hasAnimation(false) {}
+    
+    // Extended constructor with animation parameters
+    ExecutionResult(ExecutionStatus st, const std::string& tracePath, const std::string& animPath,
+                    const std::string& errMsg, double execTime, const std::string& hash, bool hasAnim)
+        : status(st), traceFilePath(tracePath), animationFilePath(animPath), errorMessage(errMsg), 
+          executionTime(execTime), configHash(hash), hasAnimation(hasAnim) {}
 };
 
 // Utility functions for enum conversions

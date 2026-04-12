@@ -4,6 +4,7 @@
 #include "ns3/animation-interface.h"
 #include <cstdlib>
 #include <sstream>
+#include <fstream>
 
 namespace thz {
 namespace sim {
@@ -29,16 +30,39 @@ void AnimationManager::initialize(const std::string& outputPath) {
         return;
     }
     
+    // Log NetAnim installation status at initialization
+    if (isNetAnimInstalled()) {
+        util::Logger::getInstance().log(util::LogLevel::INFO, 
+            "AnimationManager", "NetAnim viewer is installed and available");
+    } else {
+        util::Logger::getInstance().log(util::LogLevel::WARNING, 
+            "AnimationManager", "NetAnim viewer not found. Install with: " + getInstallInstructions());
+    }
+    
     try {
         outputPath_ = outputPath;
+        
+        // Create AnimationInterface - this may throw if ns-3 animation module is not available
         animationInterface_ = ns3::CreateObject<ns3::AnimationInterface>(outputPath);
+        
+        if (!animationInterface_) {
+            throw util::SimulationError("Failed to create AnimationInterface object");
+        }
+        
         initialized_ = true;
         
         util::Logger::getInstance().log(util::LogLevel::INFO, 
-            "AnimationManager", "NetAnim animation initialized: " + outputPath);
+            "AnimationManager", "NetAnim animation file generation started: " + outputPath);
     } catch (const std::exception& e) {
         util::Logger::getInstance().log(util::LogLevel::ERROR, 
             "AnimationManager", "Failed to initialize animation: " + std::string(e.what()));
+        
+        // Reset state
+        animationInterface_ = nullptr;
+        initialized_ = false;
+        enabled_ = false;
+        
+        // Re-throw to allow caller to handle
         throw util::SimulationError("Failed to initialize NetAnim animation: " + std::string(e.what()));
     }
 }
@@ -49,12 +73,27 @@ void AnimationManager::finalize() {
     }
     
     try {
+        // Validate animation file before finalizing
+        if (!outputPath_.empty()) {
+            util::Logger::getInstance().log(util::LogLevel::INFO, 
+                "AnimationManager", "Finalizing NetAnim animation file: " + outputPath_);
+        }
+        
         // AnimationInterface automatically finalizes on destruction
         animationInterface_ = nullptr;
         initialized_ = false;
         
-        util::Logger::getInstance().log(util::LogLevel::INFO, 
-            "AnimationManager", "NetAnim animation finalized: " + outputPath_);
+        // Validate the generated file
+        if (!outputPath_.empty()) {
+            ValidationResult validation = validateAnimationFile(outputPath_);
+            if (validation.isValid) {
+                util::Logger::getInstance().log(util::LogLevel::INFO, 
+                    "AnimationManager", "NetAnim animation file generated successfully: " + outputPath_);
+            } else {
+                util::Logger::getInstance().log(util::LogLevel::WARNING, 
+                    "AnimationManager", "NetAnim animation file validation failed: " + validation.errorMessage);
+            }
+        }
     } catch (const std::exception& e) {
         util::Logger::getInstance().log(util::LogLevel::WARNING, 
             "AnimationManager", "Error during animation finalization: " + std::string(e.what()));
@@ -150,6 +189,8 @@ std::string AnimationManager::getInstallInstructions() {
 
 bool AnimationManager::launchViewer(const std::string& animationFile) {
     if (!isNetAnimInstalled()) {
+        util::Logger::getInstance().log(util::LogLevel::WARNING, 
+            "AnimationManager", "NetAnim viewer not installed, cannot launch");
         return false;
     }
     
@@ -157,12 +198,89 @@ bool AnimationManager::launchViewer(const std::string& animationFile) {
         // Launch netanim in background
         std::string command = "netanim " + animationFile + " > /dev/null 2>&1 &";
         int result = std::system(command.c_str());
+        
+        if (result == 0) {
+            util::Logger::getInstance().log(util::LogLevel::INFO, 
+                "AnimationManager", "NetAnim viewer launched successfully for: " + animationFile);
+        } else {
+            util::Logger::getInstance().log(util::LogLevel::WARNING, 
+                "AnimationManager", "Failed to launch NetAnim viewer for: " + animationFile);
+        }
+        
         return (result == 0);
     } catch (const std::exception& e) {
         util::Logger::getInstance().log(util::LogLevel::WARNING, 
             "AnimationManager", "Error launching NetAnim viewer: " + std::string(e.what()));
         return false;
     }
+}
+
+AnimationManager::ValidationResult AnimationManager::validateAnimationFile(const std::string& filepath) {
+    // Check if file exists and is readable
+    std::ifstream file(filepath);
+    if (!file.good()) {
+        std::string error = "Animation file does not exist or is not readable: " + filepath;
+        util::Logger::getInstance().log(util::LogLevel::ERROR, 
+            "AnimationManager", "Validation failed: " + error);
+        return ValidationResult(false, error);
+    }
+    
+    // Read file content
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    std::string content = buffer.str();
+    file.close();
+    
+    if (content.empty()) {
+        std::string error = "Animation file is empty: " + filepath;
+        util::Logger::getInstance().log(util::LogLevel::ERROR, 
+            "AnimationManager", "Validation failed: " + error);
+        return ValidationResult(false, error);
+    }
+    
+    // Basic XML well-formedness check
+    // Check for XML declaration
+    if (content.find("<?xml") == std::string::npos) {
+        std::string error = "Animation file is not valid XML (missing XML declaration): " + filepath;
+        util::Logger::getInstance().log(util::LogLevel::ERROR, 
+            "AnimationManager", "Validation failed: " + error);
+        return ValidationResult(false, error);
+    }
+    
+    // Check for required NetAnim root element
+    if (content.find("<anim") == std::string::npos) {
+        std::string error = "Animation file is missing NetAnim root element: " + filepath;
+        util::Logger::getInstance().log(util::LogLevel::ERROR, 
+            "AnimationManager", "Validation failed: " + error);
+        return ValidationResult(false, error);
+    }
+    
+    // Check for topology information (nodes)
+    if (content.find("<node") == std::string::npos && content.find("<nu") == std::string::npos) {
+        std::string error = "Animation file is missing node topology information: " + filepath;
+        util::Logger::getInstance().log(util::LogLevel::WARNING, 
+            "AnimationManager", "Validation warning: " + error);
+        // This is a warning, not a failure - file might be valid but empty simulation
+    }
+    
+    // Check for packet information (optional - might not have packets in very short simulations)
+    if (content.find("<packet") == std::string::npos && content.find("<p ") == std::string::npos) {
+        util::Logger::getInstance().log(util::LogLevel::DEBUG, 
+            "AnimationManager", "Animation file has no packet events (might be expected for short simulations): " + filepath);
+    }
+    
+    // Check for proper XML closing
+    if (content.find("</anim>") == std::string::npos) {
+        std::string error = "Animation file has malformed XML (missing closing tag): " + filepath;
+        util::Logger::getInstance().log(util::LogLevel::ERROR, 
+            "AnimationManager", "Validation failed: " + error);
+        return ValidationResult(false, error);
+    }
+    
+    util::Logger::getInstance().log(util::LogLevel::INFO, 
+        "AnimationManager", "Animation file validation passed: " + filepath);
+    
+    return ValidationResult(true, "");
 }
 
 void AnimationManager::applyProtocolColors(ns3::NodeContainer& servers, ns3::NodeContainer& clients) {
